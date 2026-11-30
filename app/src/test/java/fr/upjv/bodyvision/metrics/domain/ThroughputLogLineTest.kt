@@ -8,13 +8,13 @@ import org.junit.Before
 import org.junit.Test
 import java.util.Locale
 
-private const val NANOS_PER_MILLI = 1_000_000L
+private const val MILLI_IN_NANOS = 1_000_000L
 
 /** Une fenêtre pleine et connue, pour que la ligne entière puisse servir d'oracle. */
 private val MEASURED_WINDOW =
     WindowStats(
         startNanos = 0L,
-        durationNanos = 5_012 * NANOS_PER_MILLI,
+        durationNanos = 5_012 * MILLI_IN_NANOS,
         sensorFrameCount = 150,
         receivedFrameCount = 147,
         gateDroppedCount = 0,

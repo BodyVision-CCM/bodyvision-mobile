@@ -357,7 +357,7 @@ class LiveSessionViewModel(
      * une donnée de mesure, pas une information pour qui regarde l'aperçu.
      */
     fun onThermalStatusObserved(label: String) {
-        throughputProbe.thermalLabel = label
+        throughputProbe.onThermalLabelObserved(label)
     }
 
     /**

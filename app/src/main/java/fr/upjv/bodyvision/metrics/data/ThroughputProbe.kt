@@ -77,9 +77,17 @@ class ThroughputProbe(
     /**
      * Écrit par le thread principal — l'écran observe `PowerManager` — et lu sur `bv-pose` à chaque
      * clôture, d'où le `@Volatile`. Un libellé et non un code : voir [observeThermalStatus].
+     *
+     * Privé derrière [onThermalLabelObserved] plutôt que `var` public : le flux est à sens unique,
+     * l'écran pousse et la sonde lit, et un champ public laisserait n'importe qui le réécrire.
      */
     @Volatile
-    var thermalLabel: String = THERMAL_STATUS_UNAVAILABLE_LABEL
+    private var thermalLabel: String = THERMAL_STATUS_UNAVAILABLE_LABEL
+
+    /** Le dernier état thermique observé par l'écran. Appelée sur le thread principal. */
+    fun onThermalLabelObserved(label: String) {
+        thermalLabel = label
+    }
 
     /** Écrits et lus seulement sur l'exécuteur d'analyse, donc sans synchronisation. */
     private var runStartNanos: Long? = null

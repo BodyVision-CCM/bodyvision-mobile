@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val NANOS_PER_MILLI = 1_000_000L
+private const val MILLI_IN_NANOS = 1_000_000L
 private const val ONE_SECOND_NANOS = 1_000_000_000L
 
 /**
@@ -50,13 +50,13 @@ class ThroughputRunAggregateTest {
         // permission, ou celui de se placer dans le cadre, ne mange pas la chauffe ML Kit.
         assertTrue(
             isWarmupWindow(
-                windowStartNanos = firstInference + (WARMUP_DURATION_MS - 1) * NANOS_PER_MILLI,
+                windowStartNanos = firstInference + (WARMUP_DURATION_MS - 1) * MILLI_IN_NANOS,
                 firstInferenceNanos = firstInference,
             ),
         )
         assertFalse(
             isWarmupWindow(
-                windowStartNanos = firstInference + WARMUP_DURATION_MS * NANOS_PER_MILLI,
+                windowStartNanos = firstInference + WARMUP_DURATION_MS * MILLI_IN_NANOS,
                 firstInferenceNanos = firstInference,
             ),
         )

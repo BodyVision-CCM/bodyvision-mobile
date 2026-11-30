@@ -60,6 +60,11 @@ private fun observeThermalStatusFromApi29(
 
     val listener =
         PowerManager.OnThermalStatusChangedListener { status -> onLabelChanged(thermalStatusLabelOf(status)) }
+    // `currentThermalStatus` est un aller-retour vers le system server, fait ici sur le thread
+    // principal. Il y reste, contrairement au `getExternalFilesDir` de l'écran qui est parti sur
+    // `Dispatchers.IO` : celui-là touche le disque et crée un dossier, celui-ci lit un entier déjà
+    // calculé, une fois par entrée dans l'écran. Le déplacer demanderait une coroutine et un état
+    // intermédiaire pour une fraction de milliseconde.
     onLabelChanged(thermalStatusLabelOf(powerManager.currentThermalStatus))
     powerManager.addThermalStatusListener(listener)
     return { powerManager.removeThermalStatusListener(listener) }

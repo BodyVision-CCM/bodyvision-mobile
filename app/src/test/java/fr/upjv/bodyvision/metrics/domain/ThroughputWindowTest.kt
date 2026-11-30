@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val NANOS_PER_MILLI = 1_000_000L
+private const val MILLI_IN_NANOS = 1_000_000L
 
 /** Tolérance des comparaisons de débit : ce qui est éprouvé ici est la règle, pas l'arrondi. */
 private const val FPS_TOLERANCE = 0.01
@@ -16,16 +16,16 @@ private fun openWindow(startNanos: Long = 0L) = ThroughputWindow().also { it.sta
 private fun ThroughputWindow.receiveFrameAtMs(
     timestampMs: Long,
     isRecording: Boolean = false,
-) = onFrameReceived(timestampMs * NANOS_PER_MILLI, isRecording)
+) = onFrameReceived(timestampMs * MILLI_IN_NANOS, isRecording)
 
 private fun ThroughputWindow.succeedWithLatencyMs(vararg latenciesMs: Long) =
-    latenciesMs.forEach { onInferenceSucceeded(it * NANOS_PER_MILLI) }
+    latenciesMs.forEach { onInferenceSucceeded(it * MILLI_IN_NANOS) }
 
 private fun ThroughputWindow.statsAfterMs(
     durationMs: Long,
     sensorFrameCount: Int = 0,
 ) = statsAt(
-    nowNanos = durationMs * NANOS_PER_MILLI,
+    nowNanos = durationMs * MILLI_IN_NANOS,
     sensorFrameCount = sensorFrameCount,
     isWarmup = false,
 )
@@ -211,7 +211,7 @@ class ThroughputWindowTest {
     fun `une fenetre n'est echue qu'une fois sa duree nominale atteinte`() {
         val window = openWindow(startNanos = 1_000L)
 
-        assertFalse(window.isElapsedAt(1_000L + (WINDOW_DURATION_MS - 1) * NANOS_PER_MILLI))
-        assertTrue(window.isElapsedAt(1_000L + WINDOW_DURATION_MS * NANOS_PER_MILLI))
+        assertFalse(window.isElapsedAt(1_000L + (WINDOW_DURATION_MS - 1) * MILLI_IN_NANOS))
+        assertTrue(window.isElapsedAt(1_000L + WINDOW_DURATION_MS * MILLI_IN_NANOS))
     }
 }

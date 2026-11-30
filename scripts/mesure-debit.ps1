@@ -73,7 +73,7 @@ $Scenarios = @{
             'Enchaîne des squats lents et continus pendant les dix minutes.',
             "N'enregistre pas : ce scénario est la référence en capture seule."
         )
-        Tags      = @($MeasurementTag)
+        AvecEnregistrement = $false
     }
     2 = [pscustomobject] @{
         Titre     = 'Personne cadrée, avec enregistrement'
@@ -86,7 +86,7 @@ $Scenarios = @{
             'Les fenêtres à cheval sur un démarrage comptent rec=x et sont écartées des agrégats :',
             "c'est normal, ne cherche pas à les éviter."
         )
-        Tags      = @($MeasurementTag, $RecordingTag)
+        AvecEnregistrement = $true
     }
     3 = [pscustomobject] @{
         Titre     = 'Pièce vide, lumière normale'
@@ -96,7 +96,7 @@ $Scenarios = @{
             'Garde la lumière de la pièce telle quelle, et note-la.',
             "Aucun seuil de débit sur ce scénario : ce qu'on veut, c'est l'expliquer."
         )
-        Tags      = @($MeasurementTag)
+        AvecEnregistrement = $false
     }
     4 = [pscustomobject] @{
         Titre     = 'Pièce vide, faible lumière'
@@ -107,7 +107,7 @@ $Scenarios = @{
             "automatique s'ajusterait sur elle et l'essai ne vaudrait plus rien.",
             "Aucun seuil de débit non plus : c'est la plage ae et fdur_ms qui comptent."
         )
-        Tags      = @($MeasurementTag)
+        AvecEnregistrement = $false
     }
     5 = [pscustomobject] @{
         Titre     = 'Personne cadrée, caméra frontale'
@@ -119,7 +119,7 @@ $Scenarios = @{
             "elle ne relance pas les 30 secondes, et toute la phase de mesure sera en frontale.",
             'Ensuite, même cadrage et mêmes squats que le scénario 1.'
         )
-        Tags      = @($MeasurementTag)
+        AvecEnregistrement = $false
     }
 }
 
@@ -222,9 +222,12 @@ function Get-Field {
 $plan = $Scenarios[$Scenario]
 $script:AdbPath = Resolve-Adb
 
-$repositoryRoot = Split-Path -Parent $PSScriptRoot
+# La comparaison se fait sur des chemins terminés par un séparateur, sinon un dossier voisin dont le
+# nom commence comme celui du dépôt — « bodyvision-mobile-releves » — serait rejeté à tort.
+$separator = [System.IO.Path]::DirectorySeparatorChar
+$repositoryRoot = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd($separator) + $separator
 $resolvedOutput = [System.IO.Path]::GetFullPath($OutputDirectory)
-if ($resolvedOutput.StartsWith([System.IO.Path]::GetFullPath($repositoryRoot), [System.StringComparison]::OrdinalIgnoreCase)) {
+if (($resolvedOutput.TrimEnd($separator) + $separator).StartsWith($repositoryRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw "Le dossier de sortie est dans le dépôt ($resolvedOutput). Les relevés vivent ailleurs."
 }
 if (-not (Test-Path -LiteralPath $resolvedOutput)) {
@@ -286,7 +289,7 @@ $recordingCapture = $null
 
 try {
     $throughputCapture = Start-LogcatCapture -Tags @($MeasurementTag) -Path $throughputPath
-    if ($plan.Tags -contains $RecordingTag) {
+    if ($plan.AvecEnregistrement) {
         # Dans un second fichier, pour garder le journal de mesure propre : c'est lui qui donne le
         # total des images reçues par chaque série.
         $recordingCapture = Start-LogcatCapture -Tags @($RecordingTag) -Path $recordingPath
