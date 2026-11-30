@@ -375,8 +375,10 @@ raisonnement que pour `TelemetryFileWriter` au S4. Pas de test sur le `ViewModel
 .\gradlew.bat ktlintCheck --rerun-tasks
 ```
 
-Relevé le 24/11/2026, après les correctifs de relecture : `BUILD SUCCESSFUL`, **87 tests, 0 échec**,
-**0 erreur** lint pour **12 avertissements**, **0 violation** ktlint. Les 12 avertissements sont exactement ceux d'avant ce
+Relevé le **30/11/2026 sur l'arbre final de la branche**, après les correctifs des deux
+relectures : `BUILD SUCCESSFUL`, **87 tests, 0 échec**, **0 erreur** lint pour **12
+avertissements**, **0 violation** ktlint. La seconde relecture a relancé la porte de son côté et
+retrouvé les mêmes chiffres. Les 12 avertissements sont exactement ceux d'avant ce
 ticket — `GradleDependency`, `AndroidGradlePluginVersion`, `OldTargetApi`, `NewerVersionAvailable` —
 donc l'instrumentation n'en ajoute aucun, et la chaîne d'outils reste figée.
 
@@ -589,32 +591,40 @@ mesure le démentit, il sera signalé, pas corrigé en passant.
 
 ### Résultats de mesure — séance des 27 et 30/11/2026
 
-Honor 400 (DNY-NX9), appareil physique, cadrage trois-quarts à deux ou trois mètres. Binaire de
-`a77df8c` pour les scénarios 2, 3, 4 et les deux premières tentatives du scénario 1 ; binaire de
-`279e6ee` pour le run de référence du scénario 1. Scénarios déroulés par `scripts\mesure-debit.ps1`,
-un journal par run.
+Honor 400 (DNY-NX9), appareil physique, cadrage trois-quarts à deux ou trois mètres. Scénarios
+déroulés par `scripts\mesure-debit.ps1`, un journal par run. Binaire de `a77df8c` pour les
+scénarios 2, 3, 4, 5 et les deux premières tentatives du scénario 1 ; binaire du commit `fix:` pour
+le run de référence du scénario 1, qui est le seul à garder l'écran allumé.
 
-**Deux conditions ont changé en cours de séance, et il faut les lire avant les chiffres.**
+**Trois conditions ont changé en cours de séance, et il faut les lire avant les chiffres.**
 
 1. **La version d'Android.** L'appareil est passé à **Android 17 (API 37, build du 25/11/2026)**
    entre les deux moitiés de la séance : les scénarios 2, 3 et 4 sont du 27/11 sur **Android 16**,
-   le scénario 5 et les reprises du scénario 1 sont du 30/11 sur **Android 17**. Aucune comparaison
-   entre les deux moitiés n'est donc parfaitement contrôlée. Ce que ça n'atteint pas : les runs où
-   nous consommons **tout** ce que le capteur produit, puisque ce plafond ne dépend pas de l'OS.
+   le scénario 5 et les trois tentatives du scénario 1 — dont celle, invalidée, du 27/11 — sont sur
+   **Android 17**, sauf la première qui est du 27/11 sur Android 16. Aucune comparaison entre les
+   deux moitiés n'est donc parfaitement contrôlée.
 2. **L'état thermique de départ.** Le protocole exige `NONE` ou `LIGHT`. La première tentative du
    scénario 1 est partie à `MODERATE`, faute d'avoir laissé refroidir après deux essais à blanc et
    une installation : elle est **invalidée** et gardée pour ce qu'elle démontre de la chauffe. Les
    cinq autres runs sont partis à `NONE`, vérifié par `dumpsys thermalservice` avant chaque
    lancement.
+3. **Le binaire.** Le run de référence du scénario 1 est le seul à tourner avec
+   `Modifier.keepScreenOn()`, donc le seul où l'écran reste allumé dix minutes sans interruption.
+   C'est un apport thermique et énergétique que les autres runs n'avaient pas, et il s'ajoute à la
+   réserve sur la version d'Android quand on compare le scénario 1 au scénario 2.
 
-| Scénario | Débit médian | Débit min | `n` | Latence médiane | p95 médian | `recv/sensor` médian | Thermique |
+| Scénario | Débit médian | Débit min | Fenêtres de mesure | Latence médiane | p95 médian | `recv/sensor` médian | Thermique |
 |---|---|---|---|---|---|---|---|
 | 1 — capture seule, Android 17 | **30,00** | 18,36 | 119 | 24,3 ms | 40,1 ms | **1,000** | NONE → MODERATE |
-| 2 — enregistrement, Android 16 | **29,98** (`rec=1`) | 26,78 (`rec=1`) | 103 | 22,1 ms | 39,4 ms | 0,993 | NONE → LIGHT |
+| 2 — enregistrement, Android 16 | **29,96** toutes fenêtres, **29,98** sur les 103 `rec=1` | **21,33** toutes fenêtres, 26,78 sur les `rec=1` | 120 | 22,1 ms | 39,4 ms | **1,000** | NONE → LIGHT |
 | 5 — frontale, Android 17 | **28,25** | 16,75 | 119 | 28,3 ms | 52,3 ms | 0,954 | NONE → LIGHT |
-| 3 — pièce vide, lumière normale, Android 16 | 25,90 | 17,07 | 119 | 27,6 ms | 59,4 ms | — | NONE → MODERATE |
+| 3 — pièce vide, lumière normale, Android 16 | 25,90 | 17,07 | 119 | 27,6 ms | 59,4 ms | **0,887** | NONE → MODERATE |
 | 4 — pièce vide, faible lumière, Android 16 | 16,69 | 16,20 | 119 | 40,0 ms | 63,9 ms | **1,000** | NONE → LIGHT |
-| 1 — *1re tentative, partie `MODERATE`, invalidée* | 24,92 | 13,59 | 119 | 35,9 ms | 57,7 ms | 0,808 | MODERATE → **SEVERE** |
+| 1 — *1re tentative, Android 16, partie `MODERATE`, invalidée* | 24,92 | 13,59 | 119 | 35,9 ms | 57,7 ms | 0,808 | MODERATE → **SEVERE** |
+
+La colonne « débit min » du scénario 2 porte les deux nombres **à dessein** : l'agrégat `w1` ne
+compte que les 103 fenêtres entièrement enregistrées, alors que le critère d'acceptation parle de
+**toutes** les fenêtres du run. Lire 26,78 seul ferait croire que ce scénario tient le critère.
 
 **Aucune anomalie sur toute la séance** : `drop_gate`, `drop_other` et `fail` à **0 sur les 749
 fenêtres** des six runs. Le portillon n'a jamais été contendu, aucune image n'a manqué de tampon,
@@ -625,41 +635,52 @@ d'autre.
 #### Les critères, un par un
 
 **Débit d'inférence médian ≥ 28 sur des fenêtres de 5 s — tenu.** 30,00 au scénario 1, 29,98 au
-scénario 2, **28,25 au scénario 5 : la frontale passe de justesse**, 0,25 image par seconde de
-marge. Elle y arrive en travaillant plus : exposition de 30 ms contre 10, latence de 28,3 ms contre
-24,3, et `recv/sensor` à 0,954 — c'est le seul scénario soumis au seuil où CameraX jette encore des
-images que nous aurions pu traiter.
+scénario 2 sur ses fenêtres enregistrées, **28,25 au scénario 5 : la frontale passe de justesse**,
+0,25 image par seconde de marge. Elle y arrive en travaillant plus : exposition de 30 ms contre 10,
+latence de 28,3 ms contre 24,3, et `recv/sensor` à 0,954 — c'est le seul scénario soumis au seuil où
+CameraX jette encore des images que nous aurions pu traiter.
 
-**Aucune fenêtre sous 24 — KO.** **15 fenêtres sur 358** y descendent : 1 au scénario 1, 3 au
-scénario 2, 11 au scénario 5. Fenêtre par fenêtre :
+**Aucune fenêtre sous 24 — KO.** **15 fenêtres sur 358** y descendent (119 + 120 + 119 fenêtres de
+mesure pour les scénarios 1, 2 et 5) : 1 au scénario 1, 3 au scénario 2, 11 au scénario 5.
 
-| Scénario | `t` | Débit | `sensor` | `recv` | `recv/sensor` | Ce que la fenêtre montre |
-|---|---|---|---|---|---|---|
-| 1 | 311,0 | 18,36 | **106** | 92 | 0,868 | le capteur chute à 106 au lieu de 151 |
-| 2 | 506,4 | 21,33 | 150 | 107 | **0,713** | capteur plein, chaîne en retard |
-| 2 | 501,4 | 21,78 | 151 | 109 | **0,722** | idem |
-| 2 | 511,4 | 22,36 | 151 | 112 | **0,742** | idem |
-| 5 | 50,2 | 16,75 | **84** | 84 | **1,000** | exposition à 60 ms, nous prenons tout |
-| 5 | 522,1 | 18,12 | **97** | 91 | 0,938 | exposition à 40 ms |
-| 5 | 512,1 | 18,98 | **107** | 96 | 0,897 | exposition à 60 ms |
-| 5 | 55,2 | 20,83 | **110** | 105 | 0,955 | exposition qui redescend |
-| 5 | 577,3 | 21,13 | **112** | 106 | 0,946 | exposition à 40 ms |
-| 5 | 45,1 | 22,14 | **115** | 111 | 0,965 | exposition à 60 ms |
-| 5 | 130,7 | 22,34 | 132 | 113 | 0,856 | capteur et chaîne |
-| 5 | 386,6 | 22,98 | 129 | 115 | 0,891 | capteur et chaîne |
-| 5 | 517,1 | 23,18 | 133 | 116 | 0,872 | capteur et chaîne |
-| 5 | 65,3 | 23,58 | 142 | 120 | 0,845 | capteur et chaîne |
-| 5 | 567,3 | 23,95 | 127 | 122 | 0,961 | capteur |
+#### Le constat séparé : à qui chaque fenêtre fautive est imputable
 
-**Le constat séparé, et il ne dit pas ce qu'on aurait aimé.** Sur ces 15 fenêtres, **12 ont un
-capteur qui a lui-même ralenti** — de 151 images par fenêtre à 84 dans le pire cas — et dans
-celles-là il n'y a rien à récupérer côté logiciel : à `t=50,2` du scénario 5, nous prenons les 84
-images sur 84. **Mais les 3 fenêtres du scénario 2 sont imputables à la chaîne** : le capteur y
-produisait ses 150 à 151 images et nous n'en avons pris que 107 à 112, soit `recv/sensor` de
-**0,713 à 0,742**. Leur cause est identifiée et unique : ce sont les fenêtres où personne n'était
-dans le cadre — il fallait l'atteindre pour relancer une série — et la latence y double, 40 à 44 ms
-contre 22. **« Aucune fenêtre sous 24 n'est imputable à la chaîne logicielle » serait donc faux pour
-ces trois-là**, et c'est écrit ici plutôt que lissé.
+Comme `drop_gate`, `drop_other` et `fail` valent 0 partout, `inf = recv`, et le **plafond que la
+caméra imposait** à chaque fenêtre se calcule directement : `sensor ÷ durée réelle de la fenêtre`.
+Si ce plafond dépasse 24, la caméra fournissait de quoi tenir le seuil et c'est la chaîne qui n'a
+pas suivi ; s'il est sous 24, aucun logiciel ne pouvait tenir le seuil dans cette fenêtre.
+
+| Scénario | `t` | Débit | `sensor` | `recv` | Durée | **Plafond caméra** | Imputable à |
+|---|---|---|---|---|---|---|---|
+| 5 | 50,2 | 16,75 | 84 | 84 | 5,015 s | **16,8** | capteur |
+| 5 | 522,1 | 18,12 | 97 | 91 | 5,022 s | **19,3** | capteur |
+| 1 | 311,0 | 18,36 | 106 | 92 | 5,011 s | **21,2** | capteur |
+| 5 | 512,1 | 18,98 | 107 | 96 | 5,057 s | **21,2** | capteur |
+| 5 | 55,2 | 20,83 | 110 | 105 | 5,040 s | **21,8** | capteur |
+| 5 | 577,3 | 21,13 | 112 | 106 | 5,015 s | **22,3** | capteur |
+| 5 | 45,1 | 22,14 | 115 | 111 | 5,013 s | **22,9** | capteur |
+| 2 | 506,4 | 21,33 | 150 | 107 | 5,015 s | **29,9** | **chaîne** |
+| 2 | 501,4 | 21,78 | 151 | 109 | 5,005 s | **30,2** | **chaîne** |
+| 2 | 511,4 | 22,36 | 151 | 112 | 5,010 s | **30,1** | **chaîne** |
+| 5 | 130,7 | 22,34 | 132 | 113 | 5,058 s | **26,1** | **chaîne** |
+| 5 | 386,6 | 22,98 | 129 | 115 | 5,005 s | **25,8** | **chaîne** |
+| 5 | 517,1 | 23,18 | 133 | 116 | 5,004 s | **26,6** | **chaîne** |
+| 5 | 65,3 | 23,58 | 142 | 120 | 5,090 s | **27,9** | **chaîne** |
+| 5 | 567,3 | 23,95 | 127 | 122 | 5,094 s | **24,9** | **chaîne** |
+
+**Le partage est de 8 fenêtres imputables à la chaîne et 7 au capteur** — 3 au scénario 2 et 5 au
+scénario 5 pour la chaîne. Sur les 7 du capteur il n'y a rien à récupérer : à `t=50,2`, nous prenons
+les 84 images sur 84. Sur les 8 autres, la caméra fournissait entre 24,9 et 30,2 images par seconde
+et nous n'avons rendu que 21,3 à 24,0.
+
+Les causes de ces huit-là ne sont pas les mêmes, et aucune n'est la seule :
+
+- **Les 3 du scénario 2** sont des fenêtres où **personne n'était dans le cadre** — il fallait
+  l'atteindre pour relancer une série — et la latence y double, 40 à 44 ms contre 22. `recv/sensor`
+  y tombe à 0,713 à 0,742, le pire de la séance.
+- **Les 5 du scénario 5** ont, elles, quelqu'un dans le cadre : c'est la **frontale** qui coûte, par
+  une latence de 28,3 ms contre 24,3 à l'arrière, et un capteur qui ralentit en même temps sans
+  descendre assez bas pour tout expliquer. Les deux facteurs s'additionnent.
 
 **Latence médiane et p95 relevées — oui**, sur les cinq scénarios, colonnes ci-dessus. **Et ces
 24,3 ms ne doivent pas être lues comme un gain sur les 26,4 ms de SCRUM-22** : la limite connue
@@ -667,13 +688,14 @@ n° 7 dit pourquoi — notre mesure tourne sur `bv-pose` et exclut l'attente du 
 celle du spike incluait. Les deux nombres ne portent pas sur la même chose.
 
 **L'écart enregistrement / capture seule, expliqué — oui, et il n'est pas mesurable.** 30,00 contre
-29,98 images par seconde, soit 0,02 d'écart, pour deux runs qui consomment chacun la quasi-totalité
-de ce que le capteur produit. Un coût de l'enregistrement se cacherait de toute façon sous ce
-plafond : on ne peut pas aller plus vite que le capteur. Réserve à garder en tête, les deux runs
-n'étant pas sur la même version d'Android. Ce qui est affirmable sans réserve : **enregistrer ne
-fait pas descendre le débit sous le seuil**, et le journal de télémétrie le recoupe — chaque série
-reçoit 2 688 à 2 726 images en ≈ 90 s, soit 29,9 à 30,3 par seconde, donc **le collecteur ne perd
-rien** et les 23,5 images/s du 17/11 étaient bien le débit d'inférence de ce jour-là.
+29,96 images par seconde sur l'ensemble des fenêtres, pour deux runs dont le `recv/sensor` médian
+vaut 1,000 de part et d'autre : les deux consomment tout ce que le capteur produit, donc un coût de
+l'enregistrement se cacherait de toute façon sous ce plafond. Deux réserves, et elles vont dans le
+même sens : les deux runs ne sont ni sur la même version d'Android, ni sur le même binaire. Ce qui
+est affirmable sans réserve : **enregistrer ne fait pas descendre la médiane sous le seuil**, et le
+journal de télémétrie le recoupe — chaque série reçoit 2 688 à 2 726 images en ≈ 90 s, soit 29,9 à
+30,3 par seconde, donc **le collecteur ne perd rien** et les 23,5 images/s du 17/11 étaient bien le
+débit d'inférence de ce jour-là.
 
 **État thermique au plus `MODERATE` à dix minutes — tenu** sur les cinq runs valides : `MODERATE`,
 `LIGHT`, `LIGHT`, `MODERATE`, `LIGHT`. La tentative invalidée, partie `MODERATE`, est passée
@@ -683,41 +705,46 @@ chauffe est le facteur dominant, et elle se décide au point de départ**, pas �
 **Scénarios 3 et 4 mesurés et expliqués — le 4 entièrement, le 3 à moitié.** Au scénario 4,
 l'exposition automatique choisit 60 ms, la durée d'image suit à 60,2 ms, le capteur plafonne à 16,6
 images par seconde et nous consommons **tout** — `recv/sensor` médian à 1,000 sur 119 fenêtres sur
-119. Le débit de 16,69 est donc entièrement expliqué par la caméra, et aucune optimisation
-logicielle ne peut rien y changer. Au scénario 3, en lumière normale, le capteur **ne ralentit pas**
-— 151 images par fenêtre, exposition de 10 ms — donc toute la perte est dans la latence ; mais
-celle-ci alterne entre deux régimes, ~24 et ~55 ms, que la ligne ne permet pas de distinguer : voir
-la limite connue n° 10.
+119. Le débit de 16,69 est donc entièrement expliqué par la caméra. Au scénario 3, en lumière
+normale, le capteur **ne ralentit pas** — 151 images par fenêtre, exposition de 10 ms — et c'est
+**la chaîne qui fixe le débit** : `recv/sensor` médian à **0,887**, soit le cas le plus net de la
+séance où l'inférence, et non la caméra, est le facteur limitant. La latence y alterne entre deux
+régimes, ~24 et ~55 ms, que la ligne ne permet pas de distinguer : voir la limite connue n° 10.
 
 **Compteur FPS comparable aux 29,4 de SCRUM-22 — oui.** Sa définition n'a pas changé, les succès de
 `process()`, et la mesure la rejoint : 30,00.
 
-#### Le seul correctif que la mesure a désigné
+#### Où est le goulot, condition par condition
 
-**Les veilles de l'appareil.** La deuxième tentative du scénario 1 a perdu la caméra **trois fois**,
-par des fenêtres de 6 355, 7 243 et 7 082 ms où le capteur n'a produit que 9, 18 et **1** image.
-Aucune trace côté caméra : une seule ligne de liaison sur tout le run, aucune erreur. Cause
-confirmée par qui tenait le téléphone — l'écran s'est éteint — et le dépôt ne gardait l'écran allumé
-nulle part. Quelqu'un qui fait ses squats sans toucher le téléphone perdait donc caméra et analyse
-au délai de veille.
+Il n'y a pas une réponse unique, et c'est le principal apport de la séance :
 
-Correctif dans le commit `fix:` : `Modifier.keepScreenOn()` de Compose 1.11.4, posé sur le seul
-`Box` de la branche de capture. Vérifié par un run de dix minutes, **délai de veille du téléphone
-laissé à 30 minutes** : **zéro fenêtre allongée**, toutes entre 5 000,0 et 5 070,6 ms, médiane
-remontée à 30,00.
+| Condition | Facteur limitant | Preuve |
+|---|---|---|
+| Arrière, personne suivie, froid | **le capteur** | `recv/sensor` = 1,000 à 30 images/s |
+| Arrière, personne suivie, enregistrement | **le capteur** | idem, et l'écart avec le précédent est de 0,04 |
+| Faible lumière | **le capteur** | exposition 60 ms, `recv/sensor` = 1,000 à 16,6 |
+| Frontale | **les deux** | `recv/sensor` = 0,954, latence 28,3 ms |
+| Pièce vide, lumière normale | **la chaîne** | `recv/sensor` = 0,887, capteur à 30 |
+| Chauffe installée (`SEVERE`) | **la chaîne** | `recv/sensor` = 0,808, latence 45,5 ms |
 
-#### Aucune optimisation du débit n'est faite, et c'est la mesure qui le dit
+#### Aucune optimisation du débit n'est faite, et voici exactement pourquoi
 
-Les trois scénarios soumis au seuil tiennent la médiane. Dans les deux scénarios de référence, la
-chaîne consomme **tout** ce que le capteur produit — `recv/sensor` médian à 1,000 — donc il n'existe
-aucune image à récupérer. Le débit est borné par la caméra et non par l'inférence : 30 images par
-seconde en lumière normale, 16,6 à 60 ms d'exposition. Fabriquer une optimisation ici aurait
-consisté à accélérer ce qui n'est pas le goulot.
+Les trois scénarios soumis au seuil tiennent la médiane, et **dans les deux conditions qui comptent
+pour le produit** — arrière, personne cadrée, appareil froid, avec ou sans enregistrement — la
+chaîne consomme **tout** ce que le capteur produit : il n'y existe aucune image à récupérer.
 
-Ce que la mesure désigne, et qui n'est pas de ce ticket : la latence sans personne suivie, 40 à
-55 ms contre 22 avec, seule cause logicielle d'une fenêtre sous le seuil. Elle tient à la bascule
-interne de `STREAM_MODE` entre suivi et détection complète, et la ligne de mesure ne sait pas dire
-laquelle est en cours — limite connue n° 10, suite dans un ticket à part.
+Là où il reste de la marge, trois conditions sur six, elle n'est pas dans **notre** code et la
+séance le montre chiffre en main : le portillon n'a jamais été contendu sur 749 fenêtres,
+`drop_other` et `fail` sont restés à zéro, rien d'autre que l'inférence et sa conversion ne tourne
+sur `bv-pose`, et la lecture des sources de CameraX montre qu'aucune conversion d'image ne nous est
+imposée. Ce qui reste est le **temps d'inférence de ML Kit lui-même** — 22 ms avec une personne
+suivie, 28 en frontale, 40 à 55 sans personne — et sa configuration est figée par décision d'équipe.
+L'accélérer n'est pas de ce ticket.
+
+Ce que la mesure désigne pour la suite, et qui demande son propre ticket : la latence sans personne
+suivie, qui est la cause des 3 fenêtres fautives du scénario 2 et de tout l'écart du scénario 3.
+Elle tient probablement à la bascule interne de `STREAM_MODE` entre suivi et détection complète, et
+la ligne de mesure **ne sait pas dire** laquelle est en cours — limite connue n° 10.
 
 #### Ce que la séance a révélé d'autre
 
