@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -187,8 +188,24 @@ fun LiveSessionScreen(viewModel: LiveSessionViewModel = viewModel()) {
                 // Une superposition, et non une colonne : un Box n'a pas de hauteur à répartir,
                 // donc il est indifférent à l'orientation. C'est ce qui permet au bandeau et aux
                 // compteurs de se poser par-dessus l'aperçu sans lui prendre de place.
+                // `keepScreenOn` est posé **ici et nulle part ailleurs** : ce `Box` est l'écran de
+                // capture, donc il n'est dans la composition que lorsque la permission est
+                // accordée, la caméra disponible et l'objectif connu. L'écran reste donc allumé
+                // pendant la captation, et pas une seconde de plus — ni sur le dialogue de
+                // permission, ni sur le panneau « caméra indisponible », ni sur l'attente noire du
+                // démarrage à froid. Il reste allumé pendant une reprise caméra, et c'est voulu :
+                // l'aperçu revient de lui-même.
+                //
+                // Le modificateur de Compose 1.11.4 plutôt qu'un `FLAG_KEEP_SCREEN_ON` sur la
+                // fenêtre : il compte les nœuds attachés et repose le drapeau de la vue à leur
+                // détachement, donc il n'y a rien à nettoyer à la main — un drapeau de fenêtre
+                // posé dans un effet survivrait à un `onDispose` manqué.
+                //
+                // Sans ça, quelqu'un qui fait ses squats sans toucher le téléphone perd la caméra
+                // et l'analyse au délai de veille : constaté trois fois pendant la séance de
+                // mesure de SCRUM-41, le 30/11/2026.
                 else ->
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.fillMaxSize().keepScreenOn()) {
                         CameraPreview(
                             lens = lens,
                             analysis = viewModel.frameAnalysis,
