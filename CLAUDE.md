@@ -9,7 +9,9 @@ que ce qui est propre à ce projet.
 
 ## Appareil de test
 
-Honor 400 (DNY-NX9), Snapdragon 7 Gen 3, Android 16. **Appareil physique uniquement.**
+Honor 400 (DNY-NX9), Snapdragon 7 Gen 3, **Android 17 (API 37)** depuis le 25/11/2026.
+**Appareil physique uniquement.** `compileSdk` et `targetSdk` restent figés à 36 : l'application
+tourne en compatibilité, et les faire monter est un ticket dédié (voir la chaîne d'outils).
 
 Jamais d'émulateur pour la caméra, ML Kit ou les mesures de performance : pas de vraie
 caméra, pas le bon GPU, pas de gestion thermique. Un test sur émulateur ne prouve rien ici.
@@ -62,19 +64,23 @@ reste `0 errors` ; le compte d'avertissements n'est pas un objectif.
 - L'analyse d'image tourne sur son propre exécuteur, jamais sur le thread principal.
 - Les coordonnées ML Kit dépendent de la rotation de l'image : normaliser avant usage.
 
-## Périmètre actuel — le sprint S4 est terminé
+## Périmètre actuel — le sprint S5 est terminé, le S6 est en cours
 
-Livré au S4, et dans `main` : SCRUM-36 (squelette filaire en surimpression), SCRUM-37
+Livré au S5, et dans `main` : SCRUM-41 (instrumentation et mesure du débit de la boucle de
+pose). Aucune optimisation n'en est sortie, et c'est le résultat : la mesure a montré que la
+chaîne tient déjà 30 images par seconde. Détail dans `docs/plan-s5.md`.
+Livré au S4 : SCRUM-36 (squelette filaire en surimpression), SCRUM-37
 (extraction des landmarks et JSON de télémétrie), SCRUM-38 (démo du jalon 1 et README).
 Le S3 l'était déjà : SCRUM-30 (initialisation, lint, tests), SCRUM-31 (CameraX et
 permissions), SCRUM-32 (détection de pose en flux live).
 
-**Prochain ticket mobile : SCRUM-41** — optimisation du débit — au sprint S5.
+**Ticket mobile en cours : SCRUM-113** — analyse alignée sur la gravité, et projection qui
+compense l'écart de rotation — au sprint S6.
 
 **Pas de code réseau dans ce dépôt pour l'instant.** Le client HTTP, le cache hors-ligne
-et la file d'envoi arrivent au sprint S6. La règle générale « prévoir le hors-ligne dès
-le départ » s'applique à la conception, pas à l'implémentation : ne crée pas de couche
-réseau pour un backend qui n'existe pas encore.
+et la file d'envoi arrivent avec **SCRUM-53, au sprint S7**. La règle générale « prévoir
+le hors-ligne dès le départ » s'applique à la conception, pas à l'implémentation : ne crée
+pas de couche réseau pour un backend qui n'existe pas encore.
 
 Pas de base de données locale non plus tant qu'aucun écran n'en a besoin.
 
@@ -102,8 +108,8 @@ Format de télémétrie : analyse à 30 FPS pour l'alerte locale, sous-échantil
 encodage compact `lm: [[x, y, z, v]]`, coordonnées normalisées 0..1, horodatage relatif.
 
 **L'encodage et le sous-échantillonnage sont faits en S4 (SCRUM-37)**, dans un fichier local.
-**Restent au S6** : transport gzip, client HTTP, envoi, file hors ligne et sémantique
-d'idempotence de `batchId`.
+**Restent à SCRUM-53, au S7** : transport gzip, client HTTP, envoi, file hors ligne et
+sémantique d'idempotence de `batchId`.
 
 ## Conventions d'équipe
 
