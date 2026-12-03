@@ -209,9 +209,11 @@ fun LiveSessionScreen(viewModel: LiveSessionViewModel = viewModel()) {
                         CameraPreview(
                             lens = lens,
                             analysis = viewModel.frameAnalysis,
+                            analysisRotation = viewModel::currentAnalysisRotation,
                             onCameraUnavailable = viewModel::onCameraUnavailable,
                             onCameraRecoveringChanged = viewModel::onCameraRecoveringChanged,
                             onCameraUnbound = viewModel::onCameraUnbound,
+                            onAnalysisRotationChanged = viewModel::onAnalysisRotationChanged,
                             onDisplayRotationChanged = viewModel::onDisplayRotationChanged,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -222,6 +224,11 @@ fun LiveSessionScreen(viewModel: LiveSessionViewModel = viewModel()) {
                             SkeletonOverlay(
                                 frames = viewModel.poseFrames,
                                 isMirrored = lens == CameraLens.FRONT,
+                                // Les deux repères, et non leur écart : l'overlay se sert du
+                                // premier pour oublier une pose devenue fausse, et de l'écart pour
+                                // la projeter.
+                                analysisRotation = uiState.analysisRotation,
+                                displayRotation = uiState.displayRotation,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }

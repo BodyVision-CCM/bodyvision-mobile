@@ -156,7 +156,18 @@ class MlKitPoseSource(
     /**
      * Oublie la dernière pose publiée, et n'émettra pas celles dont l'inférence a commencé avant
      * cet appel. À appeler à chaque **discontinuité** du flux caméra : liaison défaite — bascule
-     * d'objectif ou rotation — et entrée en reprise caméra.
+     * d'objectif ou rotation de configuration —, entrée en reprise caméra, arrêt de l'écran, et
+     * depuis SCRUM-113 **changement de la rotation d'analyse**, qui change le repère des
+     * coordonnées sans défaire la liaison.
+     *
+     * **Un invariant pèse sur l'appelant de ce dernier cas** : il doit écrire `targetRotation`
+     * **avant** d'appeler ici. `generation` est atomique, donc l'avancer est une écriture volatile,
+     * et tout lecteur qui observe la nouvelle génération voit aussi l'écriture de rotation qui la
+     * précède. Dans l'autre ordre, une pose de l'ancien repère survivrait au test de génération,
+     * pour être dessinée avec le nouvel écart — tournée d'un quart de tour. L'ordre est écrit dans
+     * `CameraSessionBinder.trackAnalysisRotation`, et la fenêtre qui reste malgré lui est dans
+     * `docs/plan-s6.md`. Un changement de rotation d'**affichage** seul, lui, n'appelle plus ici :
+     * il ne change rien aux données.
      *
      * Le `replay = 1` de [frames] sert à survivre à une recomposition, jamais à une
      * discontinuité : sans cet oubli, un collecteur qui redémarre après une bascule recevrait

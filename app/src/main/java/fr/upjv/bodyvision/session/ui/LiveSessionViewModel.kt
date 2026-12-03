@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.upjv.bodyvision.camera.data.CameraLens
 import fr.upjv.bodyvision.camera.data.FrameAnalysis
+import fr.upjv.bodyvision.core.domain.QuarterTurns
 import fr.upjv.bodyvision.metrics.data.ThroughputProbe
 import fr.upjv.bodyvision.pose.data.MlKitPoseSource
 import fr.upjv.bodyvision.pose.domain.PoseFrame
@@ -361,37 +362,78 @@ class LiveSessionViewModel(
     }
 
     /**
-     * La rotation de l'affichage a changé, **sans que la liaison caméra soit refaite**.
+     * La rotation de l'analyse a changé : l'appareil a franchi un quart de tour, **sans que la
+     * liaison caméra soit refaite**.
      *
-     * C'est le quatrième chemin de discontinuité, et le seul qui n'en avait pas : un demi-tour —
-     * paysage vers paysage inversé, et sur un appareil qui l'autorise portrait vers portrait
-     * inversé, ce que le Honor 400 ne fait pas (`mAllowAllRotations=false`) — ne change pas la
-     * configuration, donc aucun `onDispose` ne passe par [onCameraUnbound]. L'analyse, elle, se met
-     * à rendre des coordonnées tournées de 180°, et la taille redressée est **la même** : la règle
-     * de taille de l'accumulateur ne peut donc pas le voir.
+     * C'est le quatrième chemin de discontinuité, et depuis SCRUM-113 le seul qui ne passe par
+     * aucune nouvelle liaison. Il remplace à ce poste l'ancien `onDisplayRotationChanged` : ce n'est
+     * plus l'affichage qui change le repère des coordonnées, c'est l'orientation physique.
      *
-     * Sans ça, une série enregistrée à cheval sur un demi-tour contiendrait deux repères, avec un
-     * `t` continu et une seule taille annoncée — un fichier valide au schéma et faux au mouvement,
-     * que rien en aval ne pourrait détecter.
+     * **Le cas qui rend ce chemin indispensable est le demi-tour** : l'appareil retourné, l'analyse
+     * se met à rendre des coordonnées tournées de 180°, et la taille redressée est **la même** — la
+     * règle de taille de l'accumulateur ne peut donc pas le voir. Sans ce chemin, une série à cheval
+     * contiendrait deux repères, avec un `t` continu et une seule taille annoncée : un fichier
+     * valide au schéma et faux au mouvement, que rien en aval ne pourrait détecter. Sur le Honor 400
+     * le portrait inversé n'est même pas affiché (`mAllowAllRotations=false`), donc rien d'autre ne
+     * signalerait le retournement.
      *
-     * Les poses en cours sont oubliées ici comme aux trois autres discontinuités, et pas seulement
-     * pour l'overlay : le `replay = 1` du flux sert la dernière pose à **tout nouveau collecteur**,
-     * et un enregistrement démarré dans les dizaines de millisecondes qui suivent un demi-tour en
-     * est un. Sa première image gardée serait alors celle d'**avant** la rotation — celle qui fixe
-     * `startedAt` et le repère de toute la série.
+     * Les poses en cours sont oubliées comme aux autres discontinuités, et pas seulement pour
+     * l'overlay : le `replay = 1` du flux sert la dernière pose à **tout nouveau collecteur**, et un
+     * enregistrement démarré dans les dizaines de millisecondes qui suivent en est un. Sa première
+     * image gardée serait celle d'**avant** la rotation — celle qui fixe `startedAt` et le repère de
+     * toute la série.
      *
-     * **Vérifié sur le Honor 400 le 17/11/2026**, et ce chemin ne se vérifie pas autrement qu'en
-     * forçant la rotation : un retournement à la main passe presque toujours par le portrait, ce qui
-     * change la configuration et fait terminer la série par [onCameraUnbound] — le bon résultat, mais
-     * par le chemin 1. En forçant `user_rotation` de `3` à `1` pendant un enregistrement, la série
-     * s'est terminée 3 ms après la rotation, son fichier a été écrit, et **aucune ligne de liaison
-     * caméra n'a été émise** : les trois autres chemins étaient donc hors jeu. Détail dans
-     * `docs/plan-s4.md`.
+     * **L'ordre des trois instructions est un invariant, et il ne doit pas se déplacer** :
+     *
+     * 1. la liaison a écrit `targetRotation` juste avant d'appeler ici, et `discardPendingFrames`
+     *    avance la génération — jamais l'inverse, voir son KDoc ;
+     * 2. la série est terminée avant que l'état ne change, pour qu'aucune image du nouveau repère ne
+     *    puisse y entrer ;
+     * 3. la rotation est publiée **dans ce même rappel du thread principal**, et surtout pas par le
+     *    battement d'une seconde de [poseCounters]. [uiState] est un `combine`, qui republie à
+     *    chaque émission de chacune de ses sources : une écriture de [mutableUiState] n'attend donc
+     *    pas le prochain battement. Déplacer cette publication dans le battement ferait dessiner
+     *    jusqu'à une seconde de poses du nouveau repère avec l'ancien écart.
      */
-    fun onDisplayRotationChanged() {
+    fun onAnalysisRotationChanged(rotation: QuarterTurns) {
         poseSource.discardPendingFrames()
         recording.stop()
+        mutableUiState.update { it.copy(analysisRotation = rotation) }
     }
+
+    /**
+     * La rotation de l'affichage a changé, **et c'est une affaire d'affichage, rien de plus**.
+     *
+     * Jusqu'à SCRUM-113 c'était une discontinuité des données : l'analyse suivait l'affichage, donc
+     * un demi-tour changeait le repère des coordonnées, et cette fonction oubliait les poses en vol
+     * et terminait la série. **Ce n'est plus le cas** : les coordonnées suivent l'orientation
+     * physique, la taille annoncée dans `capture` reste vraie, les `t` restent continus. Terminer la
+     * série ici détruirait un enregistrement valide pour un événement purement visuel, et oublier la
+     * dernière pose n'aurait pas plus de motif — elle est dans le repère courant de l'analyse, donc
+     * juste pour un nouveau collecteur comme pour l'overlay, qui la redessinera simplement avec le
+     * nouvel écart.
+     *
+     * Il ne reste donc qu'un écart à republier, et c'est l'overlay qui s'en sert.
+     *
+     * **Le chemin, lui, reste nécessaire**, et c'est ce que la séance du 17/11/2026 avait montré : un
+     * demi-tour d'affichage ne change pas la configuration, donc aucun `onDispose` ne passe par
+     * [onCameraUnbound], et seul le `DisplayManager.DisplayListener` le voit. Il ne se vérifie pas
+     * autrement qu'en forçant `user_rotation`, un retournement à la main passant presque toujours par
+     * une orientation qui, elle, relie la caméra.
+     */
+    fun onDisplayRotationChanged(rotation: QuarterTurns) {
+        mutableUiState.update { it.copy(displayRotation = rotation) }
+    }
+
+    /**
+     * La dernière orientation physique connue, lue par la liaison caméra au moment où elle est
+     * faite — et à ce moment-là seulement.
+     *
+     * Lit [mutableUiState] et non [uiState], comme [consumePendingPermissionRequest] : le flux
+     * dérivé peut valoir encore sa valeur initiale, et on poserait alors une rotation périmée sur une
+     * analyse neuve.
+     */
+    fun currentAnalysisRotation(): QuarterTurns = mutableUiState.value.analysisRotation
 
     /**
      * Le bouton d'enregistrement. Démarre une série, ou termine celle en cours.
