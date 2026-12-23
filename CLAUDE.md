@@ -67,8 +67,20 @@ reste `0 errors` ; le compte d'avertissements n'est pas un objectif.
 ## Périmètre actuel — le sprint S5 est terminé, le S6 est en cours
 
 Livré au S5, et dans `main` : SCRUM-41 (instrumentation et mesure du débit de la boucle de
-pose). Aucune optimisation n'en est sortie, et c'est le résultat : la mesure a montré que la
-chaîne tient déjà 30 images par seconde. Détail dans `docs/plan-s5.md`.
+pose). Aucune optimisation n'en est sortie, et c'est le résultat : la marge qui reste n'est pas
+dans notre code.
+
+**Ce que la mesure dit exactement, parce que le raccourci « la chaîne tient 30 images par
+seconde » est faux.** La médiane est tenue — 30,00 en arrière, 29,98 en enregistrement, 28,25 en
+frontale, pour un seuil à 28. Mais le second critère, **« aucune fenêtre sous 24 FPS », n'est pas
+atteint** : 15 fenêtres sur 358 y descendent, et le minimum relevé est de **16,75**. La cause dépend
+de la situation, et le partage est de **7 fenêtres imputables au capteur et 8 à la chaîne** : pour
+les 7, le plafond que la caméra imposait était lui-même sous 24 et il n'y avait rien à récupérer ;
+les 8 autres sont 3 fenêtres du scénario d'enregistrement, en caméra arrière, où **personne n'était
+dans le cadre** — la latence y double — et 5 fenêtres en **frontale**, plus coûteuse. **Ce point
+reste à trancher.** Tableau fenêtre par fenêtre dans `docs/plan-s5.md`, section « Le constat
+séparé : à qui chaque fenêtre fautive est imputable ».
+
 Livré au S4 : SCRUM-36 (squelette filaire en surimpression), SCRUM-37
 (extraction des landmarks et JSON de télémétrie), SCRUM-38 (démo du jalon 1 et README).
 Le S3 l'était déjà : SCRUM-30 (initialisation, lint, tests), SCRUM-31 (CameraX et
