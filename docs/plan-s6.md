@@ -485,6 +485,16 @@ plus la marge d'hystérésis, donc **jusqu'à 60°** — donne une image, donc u
 erreur. La corriger demanderait de lire l'angle de roulis de l'accéléromètre et de le transmettre :
 hors périmètre ici.
 
+**Et ce n'est plus une borne théorique : la séance du 17/12/2026 l'a mesurée en situation réelle.**
+Scénario 6 bis, téléphone calé sur un support à l'inclinaison d'usage, une personne faisant des
+squats : le journal donne `10:34:22.428 Orientation physique 299° : analyse en 90°`, et le fichier de
+série `a1d26062-8a8a-487b-8a6d-b62428811319.json` annonce `capture.analysisWidth: 640,
+analysisHeight: 480`. L'analyse a donc été retenue en `ROTATION_90`, dont le secteur a pour centre
+270°, pendant que l'appareil était physiquement à 299° : **la télémétrie de cette série est inclinée
+de 29° par rapport à la verticale vraie**, et rien dans le fichier ne le dit. Pour SCRUM-64, c'est
+l'ordre de grandeur de l'erreur à attendre dans le cas d'usage nominal — pas les 60° du pire cas, mais
+pas zéro non plus.
+
 **2. Deux fenêtres d'une image, toutes deux estimées et jamais mesurées.** Elles sont le prix de
 l'appariement par la génération :
 
@@ -517,7 +527,33 @@ l'appariement par la génération :
 Dans les deux cas : une image, pendant une transition d'orientation, c'est-à-dire pendant que l'aperçu
 lui-même est en train d'animer sa rotation.
 
-**3. L'écouteur d'orientation survit à l'arrêt de l'écran.** `unbind()` n'est atteint que par la
+**3. Une lecture d'orientation aberrante peut terminer une série, et rien ne la filtre.**
+L'`OrientationEventListener` déduit l'angle de l'accéléromètre, qui mesure la gravité **plus**
+l'accélération propre de l'appareil : un mouvement vif ajoute un vecteur arbitraire et produit des
+angles faux. L'hystérésis n'y peut rien — elle compare un angle à un secteur, et n'a aucun moyen de
+distinguer une lecture fausse d'une vraie rotation.
+
+Observé **cinq fois** pendant la séance du 17/12/2026, dans quatre scénarios, toujours pendant une
+manipulation du téléphone :
+
+```
+09:59:27.000 / .012   136° puis 273°    12 ms
+10:02:21.120           65° → 10° → 74° 100 ms
+10:23:31.490 / .493    23° puis 291°     3 ms
+10:42:44.419 / .421   254° puis 202°     2 ms
+10:54:34.729 / .732   108° puis 309°     3 ms
+```
+
+Chacune fait basculer le repère d'analyse, donc oublie la pose en vol et **terminerait une série en
+cours**. Conséquence concrète : un téléphone heurté, repris en main ou reposé pendant un
+enregistrement peut clore la série sans autre signe que la disparition de l'indicateur. Aucune
+occurrence n'est tombée pendant une série au cours de la séance, mais la conjonction n'a pas été
+éprouvée.
+
+Le correctif — n'accepter un changement d'orientation que s'il se maintient pendant environ 300 ms —
+fera l'objet d'un **ticket séparé**. Rien n'est fait ici.
+
+**4. L'écouteur d'orientation survit à l'arrêt de l'écran.** `unbind()` n'est atteint que par la
 disposition de `CameraPreview`, et l'arrêt de l'écran ne la dispose pas — c'est la discontinuité que
 `onScreenStopped` décrit depuis SCRUM-36. Le capteur reste donc enregistré, et un téléphone en poche
 peut écrire une ligne de journal par quart de tour franchi. Sans conséquence fonctionnelle : la série
@@ -525,16 +561,16 @@ est déjà close et écrire `targetRotation` sur un cas d'usage détaché est sa
 d'affichage a la même propriété depuis SCRUM-36 ; la refermer demanderait d'écouter le cycle de vie
 dans la liaison, pour un gain de batterie qui n'a pas été mesuré.
 
-**4. Sans accéléromètre, il n'y a pas d'alignement sur la gravité.** Si `canDetectOrientation()` rend
+**5. Sans accéléromètre, il n'y a pas d'alignement sur la gravité.** Si `canDetectOrientation()` rend
 faux, un avertissement est journalisé une fois et l'analyse reste sur la rotation posée à la liaison.
 L'overlay reste **juste**, puisque l'écart est compensé de toute façon ; c'est l'alignement sur la
 verticale qui est perdu. Limite physique, pas défaut de code.
 
-**5. L'écart est publié par le thread principal, `PreviewView` applique sa transformation à son
+**6. L'écart est publié par le thread principal, `PreviewView` applique sa transformation à son
 rythme.** Une ou deux trames de désaccord sont possibles sur un changement d'affichage pur. Inhérent à
 deux vues distinctes qui ne partagent pas d'horloge.
 
-**6. La limite n° 2 de `docs/plan-s4.md` reste entière** : `preview.targetRotation` n'est pas posé,
+**7. La limite n° 2 de `docs/plan-s4.md` reste entière** : `preview.targetRotation` n'est pas posé,
 donc sur un appareil que les quirks de CameraX forcent en `TextureView` — les pliables — l'aperçu peut
 rester figé sur la rotation lue à la construction. Hors périmètre, faute d'appareil pour le vérifier.
 
@@ -544,3 +580,140 @@ Calcul d'angle métier, inclinaison du tronc, règle ou affichage d'alerte (SCRU
 du roulis au degré près ; seuil de `visibility` ; `preview.targetRotation` et les pliables ; réseau et
 file hors ligne (SCRUM-53, S7) ; changement du contrat de télémétrie ; base locale ; injection de
 dépendances ; montée de version de la chaîne d'outils.
+
+### Résultats de la séance du 17/12/2026 (sprint S7)
+
+Honor 400 (DNY-NX9), **Android 17, API 37**, appareil physique, binaire du commit `dc58657`. **Un
+seul opérateur** a mené la séance, caméra arrière, en se plaçant lui-même dans le cadre à 2 mètres —
+lumière naturelle du matin, volets ouverts. La fiche complète, les journaux et la capture d'écran
+vivent **hors du dépôt**.
+
+#### Verdicts
+
+| # | Scénario | Verdict |
+|---|---|---|
+| 1 | Portrait et paysage, rotation auto active, arrière puis frontale | **OK** |
+| 2 | Rotation auto coupée, quart de tour dans les deux sens, arrière puis frontale | **OK** sur les 4 cas |
+| 3 | Tête en bas en portrait | **OK** |
+| 4 | Demi-tour paysage → paysage inversé, 4 cycles | **OK** |
+| 5 | Demi-tour d'affichage forcé, téléphone immobile | **OK** |
+| 6 | Hystérésis, téléphone tenu à la main | **non concluant** |
+| 6 bis | Hystérésis, téléphone calé, enregistrement en cours | **OK** |
+| 7 | Fin de série sur rotation d'analyse, 3 essais | **OK partiel** |
+| 7 bis | Demi-tour d'affichage pendant un enregistrement | **OK** |
+| 8 | Débit sur 2 minutes | **non concluant**, à refaire |
+
+#### Ce que la séance a prouvé
+
+**Le signe de la compensation et l'ordre miroir → rotation.** Scénario 2, quatre cas : arrière et
+frontale, un quart de tour dans chaque sens, affichage verrouillé. Une erreur de signe aurait donné
+un sens juste et l'autre faux de 180° ; un ordre miroir/rotation inversé aurait donné un squelette
+tête-bêche, en frontale et à un quart de tour seulement. Les quatre cas sont posés sur le corps.
+
+```
+10:06:16.282 Orientation physique 298° : analyse en  90°, écart d'affichage  90°   arrière
+10:07:28.672 Orientation physique  64° : analyse en 270°, écart d'affichage 270°   arrière
+10:08:28.678 Orientation physique  64° : analyse en 270°, écart d'affichage 270°   frontale
+10:09:16.075 Orientation physique 286° : analyse en  90°, écart d'affichage  90°   frontale
+```
+
+Et ce scénario a bien emprunté le chemin qu'il prétend : **2 liaisons sur tout le scénario**, celle du
+démarrage et une bascule d'objectif volontaire. Aucune rotation n'a recréé l'activité. **La
+démonstration tirée des sources de CameraX est donc vérifiée sur l'appareil**, ce que les tests JVM ne
+pouvaient pas rendre seuls : ils figent le calcul tel qu'il est démontré, pas le fait que
+`PreviewView` mirroite réellement « autour de la direction droite de l'image de sortie ».
+
+**Le demi-tour.** Scénario 3 : `analyse 180°, écart 180°`, affichage resté `ROTATION_0`, conforme à la
+formule `180 − rotation d'affichage`. La description de l'opérateur contredisait le journal ; la
+contradiction a été levée par trois preuves supplémentaires — écart arithmétique, absence de liaison,
+`dumpsys window displays → mRotation=0` — et par une capture d'écran de 1264 × 2736 montrant un tampon
+portrait, une image de caméra retournée de 180° et le squelette posé sur le corps.
+
+**La transition, et c'est le chiffre que le plan ne pouvait pas estimer.** Scénario 4, quatre
+demi-tours : l'affichage traîne derrière l'orientation physique de **337, 435, 369 et 462 ms**.
+Pendant tout ce temps l'écart vaut 180° et **seul l'overlay** tient le squelette sur le corps. Aucun
+squelette à l'envers, ni pendant ni après : la fenêtre d'une trame de la limite connue n° 2 n'a jamais
+été visible.
+
+**La compensation isolée.** Scénario 5 : deux rotations d'affichage forcées, **0 ligne d'orientation**,
+0 liaison. L'analyse n'a pas bougé d'un degré.
+
+**Les deux moitiés de la décision sur les discontinuités.** Rotation d'analyse → série terminée en 730
+à 800 ms, fichier écrit, **aucune liaison**, dans les trois essais. Rotation d'affichage seule → série
+**intacte** : au scénario 7 bis, le demi-tour forcé de `10:59:53.725` tombe 13,8 s après le début de la
+série (`startedAt` 10:59:39.973) et 33,6 s avant sa fin (`endedAt` 11:00:27.332).
+
+#### Scénario 6 — non concluant, et le critère change
+
+Deux essais : **37 lignes d'orientation en 71 s**, puis **4 lignes en 30 s** après une consigne
+resserrée, contre un critère qui en tolérait deux ou trois. **Les deux essais sont conservés ici parce
+qu'ils ne mesurent pas ce que le scénario annonçait** : les angles lus couvrent 26° à 351°, avec des
+inclinaisons opposées — 61° et 299° — soit 80 à 100° d'amplitude réelle. Une zone collante de 120° ne
+peut pas, par construction, absorber une oscillation de cette taille, et ce n'est pas ce qu'on lui
+demande.
+
+**Le critère de l'hystérésis devient donc le scénario 6 bis** : téléphone calé, inclinaison d'usage,
+une personne faisant des squats à côté. Résultat : **0 bascule pendant les 43 secondes de la série**,
+la seule bascule de ce scénario étant 57 secondes antérieure à son début. C'est le cas d'usage du
+produit, et c'est lui qui juge.
+
+Ce que les deux essais ont révélé en revanche, et qui compte, est la **limite connue n° 3**.
+
+#### Scénario 7 — ce qu'il prouve, et ce qu'il ne prouve pas
+
+**Prouvé, trois essais sur trois** : une rotation de l'analyse termine la série et fait écrire son
+fichier, **sans aucune liaison caméra**. `onCameraUnbound` est hors de cause, et le piège du 17/11 est
+évité.
+
+| essai | orientation | série écrite | délai |
+|---|---|---|---|
+| quart de tour | `10:45:07.658` | `10:45:08.388`, 200 images | 730 ms |
+| demi-tour | `10:48:10.745` | `10:48:11.544`, 284 images | 800 ms |
+| paysage → paysage inversé | `10:56:33.180` | `10:56:33.975`, 200 images | 795 ms |
+
+**Non prouvé, et c'est un trou assumé** : que ce soit `onAnalysisRotationChanged` qui agisse, plutôt
+que la **règle de taille du `SeriesRecorder`**, antérieure à ce ticket. Les trois essais passent par un
+changement de taille de l'image redressée — `0° → 270°` et `90° → 180°` échangent tous deux 480x640 et
+640x480 — que la règle de taille suffit à détecter. Le cas que SCRUM-113 existe pour couvrir, un
+changement d'analyse de 180° **sans** changement de taille, n'a donc pas été isolé.
+
+Il paraît inatteignable à la main sur cet appareil : le capteur échantillonne à au moins 10 Hz — deux
+lectures séparées de 100 ms dans le troisième essai — un demi-tour à la main dure 300 à 500 ms, et les
+deux chemins possibles, par le portrait ou par le portrait inversé, changent tous deux la taille.
+
+Restent deux demi-preuves, écrites comme telles :
+
+1. le rappel **se déclenche bien** sur un vrai changement de 180° sans changement de taille : la
+   transition `270° → 90°` a eu lieu à `10:54:34.729 → .732`, mais aucun enregistrement ne tournait ;
+2. l'arrêt de la série est **le même appel** pour un quart de tour et pour un demi-tour —
+   `onAnalysisRotationChanged` ne distingue pas les deux cas — et il est prouvé pour le quart de tour.
+
+#### Scénario 8 — non concluant, mesure à refaire
+
+`w0_med_fps = 26,52`, minimum 25,13, 26 fenêtres, latence médiane 31,5 à 35,7 ms, `recv/sensor ≈ 0,87`,
+contre **30,00 / 18,36 / 119 fenêtres / 24,3 ms / 1,000** pour le scénario 1 de la séance des 27 et
+30/11/2026. Le critère n'est pas tenu.
+
+**La mesure n'est pas comparable** : l'appareil est parti à `Thermal Status: 0` mais avec le CPU à
+39,6 °C, après une heure de caméra et 27 minutes de repos seulement, et il a atteint `MODERATE` en
+2 min 30 là où la référence y mettait 10 minutes. Aucune anomalie de notre code — `drop_gate`,
+`drop_other` et `fail` à **0 sur les 26 fenêtres** — et les images manquantes ne sont pas jetées par
+nous : la latence d'inférence, 32 ms, atteint la période d'image de 33,3 ms, et CameraX cesse alors de
+livrer, ce qui est le comportement attendu de `STRATEGY_KEEP_ONLY_LATEST`.
+
+**À refaire un matin, appareil froid, sur 10 minutes. La pull request attend ce résultat.**
+
+#### Écarts au protocole
+
+Deux tiennent à l'outillage de la séance, pas au produit : la capture de journal en direct est morte
+en cours de scénario 6 bis — contenu intégralement récupéré depuis le tampon de 16 Mio de l'appareil,
+méthode changée ensuite pour un vidage après coup — et une capture d'écran a été corrompue par la
+redirection PowerShell, refaite par `adb shell screencap` puis `adb pull`.
+
+Trois tiennent au déroulé : une bascule d'objectif involontaire au lancement du scénario 1, une sortie
+accidentelle de l'application pendant le deuxième essai du scénario 7 — seul le dernier enregistrement
+est retenu — et le scénario 6 refait une fois avec une consigne resserrée.
+
+Un dernier tient à l'appareil : **`user_rotation` a été réécrit par le système** entre deux relevés,
+posé à 1 à 10:20:39 et relu à 0 à 10:26:58 sans action de notre part. Le verrou d'affichage a donc été
+revérifié avant chaque scénario qui en dépend.
