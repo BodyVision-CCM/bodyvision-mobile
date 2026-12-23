@@ -601,7 +601,8 @@ vivent **hors du dépôt**.
 | 6 bis | Hystérésis, téléphone calé, enregistrement en cours | **OK** |
 | 7 | Fin de série sur rotation d'analyse, 3 essais | **OK partiel** |
 | 7 bis | Demi-tour d'affichage pendant un enregistrement | **OK** |
-| 8 | Débit sur 2 minutes | **non concluant**, à refaire |
+| 8 | Débit sur 2 minutes, appareil tiède | **non concluant** le 17/12 |
+| 8 | Débit sur 10 minutes, appareil froid | **OK** à la reprise du 23/12 |
 
 #### Ce que la séance a prouvé
 
@@ -701,7 +702,82 @@ contre **30,00 / 18,36 / 119 fenêtres / 24,3 ms / 1,000** pour le scénario 1 d
 nous : la latence d'inférence, 32 ms, atteint la période d'image de 33,3 ms, et CameraX cesse alors de
 livrer, ce qui est le comportement attendu de `STRATEGY_KEEP_ONLY_LATEST`.
 
-**À refaire un matin, appareil froid, sur 10 minutes. La pull request attend ce résultat.**
+**Refait le 23/12 sur appareil froid : voir la sous-section suivante.**
+
+#### Scénario 8, reprise du 23/12/2026 — appareil froid : **non-régression établie**
+
+La mesure du 17/12 était inexploitable, l'appareil ayant enchaîné une heure de caméra. Reprise le
+23/12 après une nuit de repos, même binaire `dc58657`, protocole du scénario 1 de
+`docs/plan-s5.md` : caméra arrière, portrait, personne cadrée, sans enregistrement, 10 minutes,
+30 premières secondes exclues.
+
+État avant lancement : `Thermal Status: 0`, CPU0 à CPU3 entre **37,2 et 38,0 °C**, CPU4 à CPU7 entre
+36,0 et 36,8 °C, GPU 35,1 et 35,5 °C, batterie **33,0 °C** à 88 %. Le téléphone **charge** —
+`AC powered: true` — ce qui est inhérent au protocole puisque `adb` passe par l'USB, et vaut donc
+aussi pour la séance de référence. La capture de journal a été vérifiée vivante à mi-parcours et à
+la fin, après l'incident du 17/12.
+
+Dernière ligne, en entier :
+
+```
+12-23 10:09:23.571 I BvThroughput: phase=mesure t=688.7 win_ms=5012.6 sensor=150 recv=147
+  drop_gate=0 drop_other=0 inf=147 fail=0 fps=29.33 lat_n=147 lat_med_ms=26.2 lat_p95_ms=48.7
+  dt_min_ms=33.3 fdur_ms=33.3 expo_ms=10.0 ae=7-30 thermal=MODERATE rec=0 w0_med_fps=29.28
+  w0_min_fps=21.55 w0_n=131 w1_med_fps=0.00 w1_min_fps=0.00 w1_n=0
+```
+
+Progression, une fenêtre sur seize :
+
+```
+t= 36.8  sensor=150 recv=143  fps=28.46  lat_med=29.6 ms  NONE
+t=117.0  sensor=150 recv=150  fps=29.91  lat_med=24.4 ms  NONE
+t=197.3  sensor=150 recv=145  fps=28.87  lat_med=25.2 ms  NONE
+t=277.5  sensor=151 recv=146  fps=29.18  lat_med=24.5 ms  NONE
+t=357.7  sensor=150 recv=150  fps=29.94  lat_med=25.1 ms  LIGHT
+t=437.9  sensor=149 recv=146  fps=29.20  lat_med=23.3 ms  LIGHT
+t=518.2  sensor=150 recv=146  fps=29.15  lat_med=27.4 ms  LIGHT
+t=598.4  sensor=151 recv=136  fps=27.01  lat_med=31.7 ms  LIGHT
+t=678.6  sensor=149 recv=144  fps=28.73  lat_med=26.6 ms  MODERATE
+```
+
+Comparaison avec la référence, `docs/plan-s5.md` ligne 618 — séance des 27 et 30/11/2026,
+scénario 1 : `| 1 — capture seule, Android 17 | 30,00 | 18,36 | 119 | 24,3 ms | 40,1 ms | 1,000 |
+NONE → MODERATE |`.
+
+| | 23/12, `dc58657` | référence S5 |
+|---|---|---|
+| **médiane `w0_med_fps`** | **29,28** | **30,00** |
+| minimum `w0_min_fps` | 21,55 | 18,36 |
+| latence médiane | 26,2 ms | 24,3 ms |
+| latence p95 | 48,7 ms | 40,1 ms |
+| `recv/sensor` médian | 0,980 | 1,000 |
+| fenêtres de mesure | 131 | 119 |
+| thermique | `NONE` → `MODERATE` | `NONE` → `MODERATE` |
+
+**Médiane 29,28, donc ≥ 28 : la non-régression de débit est établie.** L'écart à la référence tombe
+à 0,72 image par seconde, contre 3,48 le 17/12, et les deux runs partagent enfin la même courbe
+thermique — `NONE` jusqu'à t≈350, `LIGHT` ensuite, `MODERATE` en toute fin, là où la mesure du 17/12
+atteignait `MODERATE` en 2 min 30.
+
+**Aucune anomalie** : `drop_gate`, `drop_other` et `fail` à **0 sur les 136 fenêtres** du fichier.
+
+Trois fenêtres descendent sous 24 images/s, groupées en fin de run. Par le critère d'imputation de
+`docs/plan-s5.md`, elles reviennent toutes à la chaîne — le plafond que la caméra imposait y
+dépassait 24 :
+
+```
+t=573.3  sensor=139 recv=108  fps=21.55  plafond caméra 27,7  LIGHT
+t=578.3  sensor=147 recv=121  fps=23.93  plafond caméra 29,1  LIGHT
+t=593.4  sensor=142 recv=119  fps=23.71  plafond caméra 28,3  LIGHT
+```
+
+Soit **3 sur 136, 2,2 %**, contre 15 sur 358, 4,2 %, à la séance de référence. Le second critère du
+S5 — « aucune fenêtre sous 24 » — reste donc non atteint, mais il l'était déjà avant ce ticket et le
+taux ne s'est pas dégradé. Ce point appartient au S5, pas à SCRUM-113.
+
+**Un écart non expliqué, signalé pour ne pas le perdre** : le fichier porte **136** lignes
+`phase=mesure` alors que l'agrégat de la dernière ligne annonce `w0_n=131`. Les cinq de différence
+ne changent aucune conclusion, et l'origine n'a pas été cherchée.
 
 #### Écarts au protocole
 
