@@ -9,7 +9,9 @@ que ce qui est propre à ce projet.
 
 ## Appareil de test
 
-Honor 400 (DNY-NX9), Snapdragon 7 Gen 3, Android 16. **Appareil physique uniquement.**
+Honor 400 (DNY-NX9), Snapdragon 7 Gen 3, **Android 17 (API 37)** depuis le 25/11/2026.
+**Appareil physique uniquement.** `compileSdk` et `targetSdk` restent figés à 36 : l'application
+tourne en compatibilité, et les faire monter est un ticket dédié (voir la chaîne d'outils).
 
 Jamais d'émulateur pour la caméra, ML Kit ou les mesures de performance : pas de vraie
 caméra, pas le bon GPU, pas de gestion thermique. Un test sur émulateur ne prouve rien ici.
@@ -62,19 +64,35 @@ reste `0 errors` ; le compte d'avertissements n'est pas un objectif.
 - L'analyse d'image tourne sur son propre exécuteur, jamais sur le thread principal.
 - Les coordonnées ML Kit dépendent de la rotation de l'image : normaliser avant usage.
 
-## Périmètre actuel — le sprint S4 est terminé
+## Périmètre actuel — le sprint S5 est terminé, le S6 est en cours
 
-Livré au S4, et dans `main` : SCRUM-36 (squelette filaire en surimpression), SCRUM-37
+Livré au S5, et dans `main` : SCRUM-41 (instrumentation et mesure du débit de la boucle de
+pose). Aucune optimisation n'en est sortie, et c'est le résultat : la marge qui reste n'est pas
+dans notre code.
+
+**Ce que la mesure dit exactement, parce que le raccourci « la chaîne tient 30 images par
+seconde » est faux.** La médiane est tenue — 30,00 en arrière, 29,98 en enregistrement, 28,25 en
+frontale, pour un seuil à 28. Mais le second critère, **« aucune fenêtre sous 24 FPS », n'est pas
+atteint** : 15 fenêtres sur 358 y descendent, et le minimum relevé est de **16,75**. La cause dépend
+de la situation, et le partage est de **7 fenêtres imputables au capteur et 8 à la chaîne** : pour
+les 7, le plafond que la caméra imposait était lui-même sous 24 et il n'y avait rien à récupérer ;
+les 8 autres sont 3 fenêtres du scénario d'enregistrement, en caméra arrière, où **personne n'était
+dans le cadre** — la latence y double — et 5 fenêtres en **frontale**, plus coûteuse. **Ce point
+reste à trancher.** Tableau fenêtre par fenêtre dans `docs/plan-s5.md`, section « Le constat
+séparé : à qui chaque fenêtre fautive est imputable ».
+
+Livré au S4 : SCRUM-36 (squelette filaire en surimpression), SCRUM-37
 (extraction des landmarks et JSON de télémétrie), SCRUM-38 (démo du jalon 1 et README).
 Le S3 l'était déjà : SCRUM-30 (initialisation, lint, tests), SCRUM-31 (CameraX et
 permissions), SCRUM-32 (détection de pose en flux live).
 
-**Prochain ticket mobile : SCRUM-41** — optimisation du débit — au sprint S5.
+**Ticket mobile en cours : SCRUM-113** — analyse alignée sur la gravité, et projection qui
+compense l'écart de rotation — au sprint S6.
 
 **Pas de code réseau dans ce dépôt pour l'instant.** Le client HTTP, le cache hors-ligne
-et la file d'envoi arrivent au sprint S6. La règle générale « prévoir le hors-ligne dès
-le départ » s'applique à la conception, pas à l'implémentation : ne crée pas de couche
-réseau pour un backend qui n'existe pas encore.
+et la file d'envoi arrivent avec **SCRUM-53, au sprint S7**. La règle générale « prévoir
+le hors-ligne dès le départ » s'applique à la conception, pas à l'implémentation : ne crée
+pas de couche réseau pour un backend qui n'existe pas encore.
 
 Pas de base de données locale non plus tant qu'aucun écran n'en a besoin.
 
@@ -102,8 +120,8 @@ Format de télémétrie : analyse à 30 FPS pour l'alerte locale, sous-échantil
 encodage compact `lm: [[x, y, z, v]]`, coordonnées normalisées 0..1, horodatage relatif.
 
 **L'encodage et le sous-échantillonnage sont faits en S4 (SCRUM-37)**, dans un fichier local.
-**Restent au S6** : transport gzip, client HTTP, envoi, file hors ligne et sémantique
-d'idempotence de `batchId`.
+**Restent à SCRUM-53, au S7** : transport gzip, client HTTP, envoi, file hors ligne et
+sémantique d'idempotence de `batchId`.
 
 ## Conventions d'équipe
 

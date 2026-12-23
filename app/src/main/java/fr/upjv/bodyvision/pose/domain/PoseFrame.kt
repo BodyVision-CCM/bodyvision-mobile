@@ -12,6 +12,14 @@ package fr.upjv.bodyvision.pose.domain
  * elle, un x de 0,5 ne permet ni de projeter le point sur une vue, ni de savoir ce qu'un écart
  * en x vaut par rapport au même écart en y.
  *
+ * **Le repère est celui de la gravité, au quart de tour près** (SCRUM-113) : l'analyse suit
+ * l'orientation physique de l'appareil, donc le haut de cette image est le haut du monde réel, à la
+ * précision d'un quart de tour. C'est ce repère que la télémétrie décrit, et c'est lui qui permettra
+ * de mesurer une inclinaison par rapport à la verticale. Ce n'est **pas** forcément le repère de
+ * l'aperçu : l'écart, quand il y en a un, est compensé au moment de la projection et nulle part
+ * ailleurs. Aucune information de rotation n'entre ici — le contrat de télémétrie n'a pas de champ
+ * pour ça, et la taille suffit à la projection.
+ *
  * [timestampMs] est l'horodatage de l'image, relatif au démarrage de l'appareil.
  */
 data class PoseFrame(

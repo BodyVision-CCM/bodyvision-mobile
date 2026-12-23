@@ -1,9 +1,12 @@
 package fr.upjv.bodyvision.session.ui
 
 import fr.upjv.bodyvision.camera.data.CameraLens
+import fr.upjv.bodyvision.core.domain.QuarterTurns
 
 /**
- * Tout ce que l'écran de session affiche, et rien d'autre.
+ * Tout ce que l'écran de session affiche ou donne à ses composants, et rien d'autre. Les deux
+ * rotations sont la seule exception à « affiche » : elles ne se lisent nulle part à l'écran, elles
+ * décident de la projection de l'overlay et de ce qu'il oublie.
  *
  * Scalaires uniquement : les 33 landmarks ne passeront jamais par ici. Publier un nouvel état
  * 30 fois par seconde recomposerait l'écran à chaque image, pour des chiffres qu'un œil lit une
@@ -31,6 +34,28 @@ data class LiveSessionUiState(
      * une fraction de seconde après l'aperçu.
      */
     val isLensSwitchAvailable: Boolean = false,
+    /**
+     * Le repère dans lequel les poses arrivent : l'orientation physique de l'appareil, au dernier
+     * quart de tour franchi, telle que la liaison l'a posée sur l'`ImageAnalysis`.
+     *
+     * **C'est la source de vérité du projet pour cette valeur**, et elle vit ici parce que le
+     * `ViewModel` est le seul à survivre à une rotation de configuration comme à une bascule
+     * d'objectif, qui refont toutes deux la liaison. Celle-ci la relit à chaque fois, et l'invariant
+     * est qu'elle porte exactement ce qui est posé sur l'analyse.
+     *
+     * `NONE` au tout premier démarrage, avant la première lecture du capteur — pas un « inconnu »,
+     * mais ce qu'`ImageAnalysis` aurait pris de lui-même en portrait.
+     */
+    val analysisRotation: QuarterTurns = QuarterTurns.NONE,
+    /**
+     * Le repère dans lequel l'aperçu est dessiné : la rotation de l'affichage que `PreviewView`
+     * suit, et que nous ne choisissons pas.
+     *
+     * Sa **différence** avec [analysisRotation] est ce que l'overlay compense à la projection. C'est
+     * une affaire d'affichage, jamais de données : les coordonnées des poses et de la télémétrie ne
+     * dépendent pas de ce champ.
+     */
+    val displayRotation: QuarterTurns = QuarterTurns.NONE,
     /**
      * Vrai quand la caméra est durablement inutilisable : la liaison a échoué, ou CameraX a
      * signalé une erreur critique. C'est bien un état et non un message ponctuel :
