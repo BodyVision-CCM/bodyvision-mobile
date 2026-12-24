@@ -11,6 +11,9 @@ dans [`docs/`](docs/).
 
 ## Ce que fait l'application aujourd'hui
 
+- **Connexion et inscription**, sur des données factices tenues en mémoire : l'application s'ouvre
+  sur l'écran de connexion, et la séance live n'est atteignable qu'après. Voir
+  [le compte de démonstration](#le-compte-de-démonstration).
 - Aperçu caméra plein écran, avec gestion de l'autorisation et des pannes de caméra.
 - **Détection de pose sur le téléphone**, hors ligne, par ML Kit — 33 points du corps par image.
 - **Squelette filaire en surimpression** sur l'aperçu, juste en portrait comme en paysage.
@@ -23,10 +26,16 @@ dans [`docs/`](docs/).
 ## Ce qu'elle ne fait pas encore
 
 - **Aucun réseau.** Pas d'envoi, pas de compression gzip, pas de file d'attente hors ligne : c'est
-  le sprint S6.
+  le sprint S7, avec [SCRUM-53](https://bodyvision.atlassian.net/browse/SCRUM-53).
 - **Aucune alerte de posture.** Les angles ne sont ni calculés ni affichés
   ([SCRUM-64](https://bodyvision.atlassian.net/browse/SCRUM-64)).
-- **Aucun compte utilisateur**, aucune base de données locale.
+- **Aucun compte réel.** Les écrans de connexion et d'inscription fonctionnent, mais contre un faux
+  dépôt en mémoire : aucun appel réseau, aucun jeton conservé, et tout disparaît avec le processus.
+  Le vrai service arrive avec
+  [SCRUM-53](https://bodyvision.atlassian.net/browse/SCRUM-53). Le bouton « Continuer avec Google »
+  passe par le même faux dépôt ; la vraie connexion Google est
+  [SCRUM-118](https://bodyvision.atlassian.net/browse/SCRUM-118), au S10.
+- Aucune base de données locale.
 - **Aucune image, aucune vidéo** n'est écrite sur le disque ni envoyée. Seulement des coordonnées.
 
 ### Sur les permissions, précisément
@@ -115,7 +124,27 @@ une machine :
 
 ## Utiliser l'application
 
-1. **Au premier lancement**, l'application demande l'autorisation d'accès à la caméra — la seule
+### Le compte de démonstration
+
+L'application s'ouvre sur l'écran de connexion. Un compte est pré-inscrit dans le faux dépôt :
+
+| Adresse | Mot de passe |
+|---|---|
+| `demo@bodyvision.test` | `squat-parfait` |
+
+**Ce n'est pas un secret** : l'adresse est dans un domaine réservé aux tests, le mot de passe ne
+déverrouille rien, et il n'existe que dans `auth/data/FakeAuthRepository.kt`. Deux autres adresses
+ont un comportement particulier :
+
+- `panne@bodyvision.test` simule un **service injoignable**, à la connexion comme à l'inscription ;
+- toute autre adresse peut être **inscrite** librement, et sert ensuite à se connecter.
+
+Le mot de passe doit faire **de 10 à 128 caractères**, comptés en points de code comme le fait le
+serveur : six émojis font six caractères, pas douze, et sont refusés.
+
+### Ensuite
+
+1. **Au premier lancement après la connexion**, l'application demande l'autorisation d'accès à la caméra — la seule
    permission demandée à l'utilisateur, voir [ci-dessus](#sur-les-permissions-précisément). Refusée,
    l'écran explique à quoi elle sert et propose « Réessayer » ou « Ouvrir les réglages ».
 2. **Le squelette** se dessine sur l'aperçu dès qu'une personne est détectée. Les compteurs en bas
@@ -254,12 +283,23 @@ projet, écrite dans [`CLAUDE.md`](CLAUDE.md).
 | Série pleine | **900 images**, 89,913 s, 793 Ko | idem |
 | Poids par image | 894 à 903 octets, soit ≈ 268 Ko pour 300 images | idem |
 
-**Ce qui n'est pas mesuré, et qu'il ne faut donc pas citer** : le débit du flux live dans
-l'application elle-même. Le critère de SCRUM-32 était « ≥ 24 images par seconde en continu »
-([`docs/plan-s3.md`](docs/plan-s3.md)) et il a été constaté à l'écran, mais aucun relevé n'a été
-consigné depuis le spike. Les 29,4 images/s ci-dessus viennent du spike, pas de l'application.
-L'optimisation du débit est le sujet de
-[SCRUM-41](https://bodyvision.atlassian.net/browse/SCRUM-41), au sprint S5.
+**Le débit du flux live a été mesuré dans l'application, par SCRUM-41 au sprint S5** — relevé
+complet dans [`docs/plan-s5.md`](docs/plan-s5.md). Le résultat demande d'être cité tel quel, parce
+que le raccourci « la chaîne tient 30 images par seconde » est faux :
+
+- **la médiane est tenue** : 30,00 en caméra arrière, 29,98 en enregistrement, 28,25 en frontale,
+  pour un seuil fixé à 28 ;
+- **le second critère ne l'est pas.** « Aucune fenêtre sous 24 images par seconde » n'est pas
+  atteint : 15 fenêtres sur 358 y descendent, et le minimum relevé est de **16,75**. Sur ces 15,
+  **7 sont imputables au capteur** — le plafond que la caméra imposait était lui-même sous 24, il
+  n'y avait rien à récupérer — et **8 à la chaîne** : 3 en caméra arrière pendant un enregistrement
+  où **personne n'était dans le cadre**, où la latence double, et 5 en frontale, plus coûteuse.
+  **Ce point reste à trancher** ; le tableau fenêtre par fenêtre est dans
+  [`docs/plan-s5.md`](docs/plan-s5.md).
+
+Aucune optimisation n'est sortie de SCRUM-41, et c'est le résultat : la marge qui reste n'est pas
+dans notre code. Les 29,4 images/s du tableau ci-dessus viennent du spike SCRUM-22, pas de
+l'application.
 
 ## Limites connues
 
@@ -289,6 +329,9 @@ Une ligne chacune ; l'explication est dans le plan, pas ici.
 | Document | Contenu |
 |---|---|
 | [`docs/demo-jalon-1.md`](docs/demo-jalon-1.md) | Le scénario de la démonstration du jalon 1, reproductible. |
+| [`docs/plan-s7.md`](docs/plan-s7.md) | Sprint S7 : écrans de connexion et d'inscription sur mocks. |
+| [`docs/plan-s6.md`](docs/plan-s6.md) | Sprint S6 : analyse alignée sur la gravité, projection de l'overlay. |
+| [`docs/plan-s5.md`](docs/plan-s5.md) | Sprint S5 : instrumentation et mesure du débit de la boucle de pose. |
 | [`docs/plan-s4.md`](docs/plan-s4.md) | Sprint S4 : squelette en surimpression, extraction du JSON, mesures sur appareil. |
 | [`docs/plan-s3.md`](docs/plan-s3.md) | Sprint S3 : initialisation, CameraX et permissions, détection en flux live. |
 | [`CLAUDE.md`](CLAUDE.md) | Les décisions figées de ce dépôt et les pièges propres au projet. |

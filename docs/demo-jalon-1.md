@@ -67,7 +67,7 @@ adb logcat -s TelemetryRecording CameraSessionBinder
 
 ## Les gestes, dans l'ordre
 
-### 1. Lancement et autorisation
+### 1. Lancement et connexion
 
 Installer et lancer :
 
@@ -75,13 +75,36 @@ Installer et lancer :
 .\gradlew.bat installDebug
 ```
 
+**Ce qu'on doit voir d'abord** : l'écran de connexion, et non plus l'aperçu. Depuis SCRUM-47
+l'application s'ouvre là, et la séance live n'est atteignable qu'après
+([`plan-s7.md`](plan-s7.md#scrum-47--écrans-de-connexion--inscription-branchés-sur-des-mocks)).
+
+Saisir l'adresse, puis le mot de passe, **sans se presser** : c'est le moment à montrer. Le haut du
+coureur s'allume avec l'e-mail, le bas avec le mot de passe, et le compteur en haut à droite monte
+jusqu'à « 13 / 13 points ».
+
+| Adresse | Mot de passe |
+|---|---|
+| `demo@bodyvision.test` | `squat-parfait` |
+
+Ce compte est **factice et documenté** : il vit en mémoire dans `auth/data/FakeAuthRepository.kt`,
+il n'y a ni réseau ni base de données derrière, et rien n'est conservé après la fermeture de
+l'application. Deux détours valent la peine d'être montrés si le temps le permet : un mauvais mot de
+passe, qui donne **le même message** qu'un e-mail inconnu — c'est la règle anti-énumération du
+serveur —, et `panne@bodyvision.test`, qui simule un service injoignable et propose de réessayer.
+
+La réussite affiche le squelette complet et « Treize points sur treize. ». Le bouton **« Ouvrir la
+caméra »** est le seul chemin vers la suite.
+
+### 2. Autorisation de la caméra
+
 **Ce qu'on doit voir** : la demande d'autorisation d'accès à la caméra, puis l'aperçu plein écran.
 C'est la seule permission demandée **à l'utilisateur** ; le manifeste fusionné en déclare six autres,
 apportées par les bibliothèques, et le [README](../README.md#sur-les-permissions-précisément) dit
 lesquelles et par qui. Si on refuse, l'écran explique à quoi la caméra sert et propose
 « Réessayer » — ce chemin vaut la peine d'être montré, c'est celui d'un utilisateur méfiant.
 
-### 2. Le squelette, en portrait puis en paysage
+### 3. Le squelette, en portrait puis en paysage
 
 Se placer dans le cadre. **Ce qu'on doit voir** : le squelette filaire posé sur le corps, mains et
 pieds compris même près des bords, et les deux compteurs en bas à gauche qui affichent le débit
@@ -91,7 +114,7 @@ taille d'image.
 
 Ce qui serait un échec : un squelette décalé de 90° par rapport au corps.
 
-### 3. Bascule vers la caméra frontale
+### 4. Bascule vers la caméra frontale
 
 Appuyer sur le bouton en bas à droite, qui nomme l'objectif vers lequel on va.
 
@@ -99,7 +122,7 @@ Appuyer sur le bouton en bas à droite, qui nomme l'objectif vers lequel on va.
 pose de l'ancien objectif** ne doit apparaître une fraction de seconde sur le nouvel aperçu. Le
 journal trace une ligne par liaison, avec l'objectif et les deux résolutions.
 
-### 4. Enregistrer une série de 10 squats
+### 5. Enregistrer une série de 10 squats
 
 Vérifier d'abord que le compteur affiche **33 points** — sans quoi la série sortirait vide. Puis
 « Démarrer », dix squats, « Arrêter ».
@@ -110,7 +133,7 @@ devient « Arrêter », et une ligne de journal à la fin. Ordres de grandeur re
 10 images par seconde. Le nombre d'images **écartées** est le chiffre à surveiller : il doit rester
 proche de zéro, et au-dessus de 1 % il faut s'arrêter et comprendre pourquoi.
 
-### 5. Récupérer le fichier
+### 6. Récupérer le fichier
 
 ```bash
 adb shell ls -l /sdcard/Android/data/fr.upjv.bodyvision/files/telemetry
@@ -120,7 +143,7 @@ adb pull /sdcard/Android/data/fr.upjv.bodyvision/files/telemetry/<batchId>.json 
 Le `batchId` est dans la ligne de journal. `run-as` est inutile ici : `adb shell` accède au dossier
 directement.
 
-### 6. Une série interrompue par une rotation
+### 7. Une série interrompue par une rotation
 
 Démarrer un enregistrement, rester dans le cadre deux ou trois secondes, puis **tourner l'appareil
 d'un quart de tour sans appuyer sur « Arrêter »**.

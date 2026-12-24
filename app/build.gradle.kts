@@ -64,6 +64,10 @@ dependencies {
     implementation(libs.mlkit.pose.detection)
 
     testImplementation(libs.junit)
+    // Le faux dépôt attend 800 ms par `delay` : sans le temps virtuel de `runTest`, la suite JVM
+    // durerait près d'une seconde réelle par cas. C'est aussi ce qui permet de tester le vrai
+    // `AuthViewModel` plutôt qu'une doublure de sa logique.
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 // camera-view ramène appcompat par transitivité, mais seulement dans sa variante d'exécution :

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    L'écart : un triangle et son point d'exclamation. Monochrome, donc teinté à l'affichage par
+    `Icon`. L'ambre n'est jamais seul : cette icône l'accompagne toujours.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="18"
+    android:viewportHeight="18"
+    android:tint="#FFFFFF">
+    <path
+        android:pathData="M9 2.5 16 15H2L9 2.5Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M9 7.5v3.2M9 12.7v.1"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
+</vector>

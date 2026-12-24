@@ -31,9 +31,18 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.BodyVision">
+        <!-- `adjustResize` est exigé par Compose, et son absence est la cause du défaut D1 de la
+             séance du 24/12 : sans lui le système ne redimensionne pas la fenêtre, et
+             `WindowInsets.ime` n'est plus fiable. Le KDoc de `WindowInsets.Companion.ime`
+             (foundation-layout 1.11.4, `WindowInsets.android.kt:156-158`) le dit mot pour mot :
+             « Developers should set android:windowSoftInputMode="adjustResize" in their
+             AndroidManifest.xml file and call WindowCompat.setDecorFitsSystemWindows(window, false)
+             in their Activity.onCreate. » La seconde moitié est déjà faite par `enableEdgeToEdge()`
+             dans `MainActivity`. -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

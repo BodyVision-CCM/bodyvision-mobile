@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Nom affiché par le lanceur. -->
     <string name="app_name">BodyVision</string>
 
@@ -47,4 +47,91 @@
 
     <string name="action_retry">Réessayer</string>
     <string name="action_open_settings">Ouvrir les réglages</string>
+
+    <!-- ===== Connexion et inscription (SCRUM-47) ===== -->
+
+    <!-- Le logo est en deux teintes : il est donc composé de deux morceaux, et non découpé à
+         l'affichage, pour qu'une traduction puisse les réordonner. -->
+    <string name="logo_first_half">Body</string>
+    <string name="logo_second_half">Vision</string>
+
+    <string name="auth_login_title">Chaque articulation compte.</string>
+    <string name="auth_login_subtitle">Connectez-vous pour reprendre vos séances. L’analyse reste sur votre téléphone.</string>
+    <string name="auth_register_title">Dix caractères, dix vertèbres.</string>
+    <string name="auth_register_subtitle">Votre mot de passe se construit comme une colonne. Elle tient debout à partir de dix caractères.</string>
+
+    <!-- Compteur d'articulations du coureur, en haut à droite de la connexion. Pas un `plurals` :
+         c'est un rapport, et le nom s'accorde avec le dénominateur, qui vaut toujours 13. -->
+    <string name="auth_joint_counter" tools:ignore="PluralsCandidate">%1$d / %2$d points</string>
+    <!-- Compteur de caractères de l'inscription. Au-delà de la borne haute, c'est elle qui est
+         montrée : la question n'est plus d'atteindre dix mais de redescendre sous 128. -->
+    <string name="auth_character_counter">%1$d / %2$d</string>
+
+    <string name="auth_email_label">Adresse e-mail</string>
+    <!-- « exemple » est français, pas une faute de frappe d'« example ». -->
+    <string name="auth_email_placeholder" tools:ignore="Typos">vous@exemple.fr</string>
+    <string name="auth_password_label">Mot de passe</string>
+    <string name="auth_login_password_placeholder">10 caractères minimum</string>
+    <string name="auth_register_password_placeholder">Une phrase est plus facile à retenir</string>
+    <string name="auth_show_password">Afficher</string>
+    <string name="auth_hide_password">Masquer</string>
+
+    <string name="auth_separator">ou avec votre e-mail</string>
+    <string name="auth_continue_with_google">Continuer avec Google</string>
+    <string name="auth_register_with_google">S’inscrire avec Google</string>
+
+    <string name="auth_login_action">Se connecter</string>
+    <string name="auth_register_action">Créer mon compte</string>
+    <string name="auth_login_busy">Lecture des articulations…</string>
+    <string name="auth_register_busy">Création du compte…</string>
+
+    <string name="auth_no_account_yet">Pas encore de compte ?</string>
+    <string name="auth_go_to_register">Créer un compte</string>
+    <string name="auth_already_registered">Déjà inscrit ?</string>
+    <string name="auth_go_to_login">Se connecter</string>
+    <string name="auth_back_to_login_description">Retour à la connexion</string>
+    <string name="auth_privacy_note">Aucune image ne quitte votre téléphone.</string>
+
+    <!-- Les deux premiers messages sont **mot pour mot** ceux du serveur
+         (bodyvision-user-service, app/routers/auth.py) : un même refus ne doit pas se dire de deux
+         façons selon qu'il vient du faux dépôt ou du vrai. -->
+    <string name="auth_error_invalid_credentials">E-mail ou mot de passe incorrect.</string>
+    <string name="auth_error_email_already_registered">Un compte existe déjà avec cet e-mail. Connectez-vous plutôt.</string>
+    <string name="auth_error_service_unreachable">Le service ne répond pas. Vérifiez votre connexion puis réessayez.</string>
+    <!-- Pas un `plurals` : la borne vaut toujours 128, donc toujours le pluriel. -->
+    <string name="auth_error_password_too_long" tools:ignore="PluralsCandidate">%1$d caractères au maximum.</string>
+
+    <!-- Descriptions des deux dessins, lues par TalkBack et mises à jour au fil de la saisie.
+         Des `plurals` parce qu'en français 0 et 1 prennent le singulier, et que les deux comptes
+         commencent à zéro. Le dénominateur, lui, est toujours pluriel. -->
+    <plurals name="auth_lit_joints_description">
+        <item quantity="one">%1$d articulation allumée sur %2$d</item>
+        <item quantity="other">%1$d articulations allumées sur %2$d</item>
+    </plurals>
+    <plurals name="auth_lit_vertebrae_description">
+        <item quantity="one">Colonne de %2$d vertèbres, %1$d allumée</item>
+        <item quantity="other">Colonne de %2$d vertèbres, %1$d allumées</item>
+    </plurals>
+
+    <!-- ===== Bandeau compact, clavier ouvert (SCRUM-47, séance du 24/12) =====
+         Seules les deux phrases marquées « maquette » sont dessinées dans
+         maquette-scrum-47-saisie ; les autres ont été proposées puis validées le 24/12. -->
+    <!-- maquette : SaisieConnexion, à 10/13 -->
+    <string name="auth_compact_login_upper_read">Le haut du corps est lu. Les jambes s’allument avec le mot de passe.</string>
+    <string name="auth_compact_login_complete_email">Continuez votre adresse : le haut du corps s’allume.</string>
+    <string name="auth_compact_login_ready">Treize sur treize. Vous pouvez vous connecter.</string>
+
+    <string name="auth_compact_spine_title">La colonne se construit</string>
+    <string name="auth_compact_spine_standing">La colonne tient debout.</string>
+    <!-- maquette : SaisieInscription, à 7/10 — « Encore 3 caractères pour qu'elle tienne debout. »
+         En français 1 prend le singulier, d'où le `plurals` plutôt qu'une chaîne formatée. -->
+    <plurals name="auth_compact_spine_missing">
+        <item quantity="one">Encore %1$d caractère pour qu’elle tienne debout.</item>
+        <item quantity="other">Encore %1$d caractères pour qu’elle tienne debout.</item>
+    </plurals>
+
+    <!-- Écran de réussite. -->
+    <string name="auth_success_title">Treize points sur treize.</string>
+    <string name="auth_success_subtitle">Placez-vous de trois-quarts, le corps entier dans le cadre, puis lancez votre série.</string>
+    <string name="auth_open_camera">Ouvrir la caméra</string>
 </resources>

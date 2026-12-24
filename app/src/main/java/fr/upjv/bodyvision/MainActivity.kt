@@ -7,7 +7,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import fr.upjv.bodyvision.core.ui.theme.BodyVisionTheme
-import fr.upjv.bodyvision.session.ui.LiveSessionScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -22,7 +21,9 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             BodyVisionTheme {
-                LiveSessionScreen()
+                // Depuis SCRUM-47, l'application s'ouvre sur la connexion : c'est `BodyVisionApp`
+                // qui décide lequel des trois écrans est à l'affiche.
+                BodyVisionApp()
             }
         }
     }

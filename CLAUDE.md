@@ -86,8 +86,11 @@ Livré au S4 : SCRUM-36 (squelette filaire en surimpression), SCRUM-37
 Le S3 l'était déjà : SCRUM-30 (initialisation, lint, tests), SCRUM-31 (CameraX et
 permissions), SCRUM-32 (détection de pose en flux live).
 
-**Ticket mobile en cours : SCRUM-113** — analyse alignée sur la gravité, et projection qui
-compense l'écart de rotation — au sprint S6.
+Livré au S7, et dans `main` : **SCRUM-113** — analyse alignée sur la gravité, et projection qui
+compense l'écart de rotation — fusionné le 23/12/2026 par la PR #10. Plan dans `docs/plan-s6.md`.
+
+**Ticket mobile en cours : SCRUM-47** — écrans de connexion et d'inscription branchés sur des
+mocks — au sprint S7. Plan dans `docs/plan-s7.md`.
 
 **Pas de code réseau dans ce dépôt pour l'instant.** Le client HTTP, le cache hors-ligne
 et la file d'envoi arrivent avec **SCRUM-53, au sprint S7**. La règle générale « prévoir
