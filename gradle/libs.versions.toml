@@ -16,6 +16,12 @@ composeBom = "2026.06.01"
 camerax = "1.4.2"
 mlkitPose = "18.0.0-beta5"
 junit = "4.13.2"
+# Alignée sur ce que le classpath résout déjà pour kotlinx-coroutines-core, et non choisie :
+# `:app:dependencyInsight --dependency kotlinx-coroutines-core --configuration
+# debugUnitTestRuntimeClasspath` rend 1.9.0, par la contrainte de lifecycle 2.10.0 et après
+# arbitrage entre 1.9.0, 1.3.4 et 1.7.3. Une version de test en avance sur le runtime ferait
+# tourner les tests sur un moteur que l'application n'embarque pas.
+coroutines = "1.9.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -39,6 +45,7 @@ androidx-camera-view = { group = "androidx.camera", name = "camera-view", versio
 mlkit-pose-detection = { group = "com.google.mlkit", name = "pose-detection", version.ref = "mlkitPose" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

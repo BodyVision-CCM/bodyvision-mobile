@@ -7,8 +7,10 @@
 -->
 <resources>
     <style name="Theme.BodyVision" parent="android:Theme.Material.NoActionBar">
-        <!-- Doit rester identique à BodyVisionBackground de core/ui/theme/Color.kt :
-             sinon le fond change de teinte au premier dessin de Compose. -->
-        <item name="android:windowBackground">#FF101010</item>
+        <!-- Doit rester identique au fond du **premier** écran dessiné par Compose, sinon le fond
+             change de teinte au premier dessin. Depuis SCRUM-47 c'est la connexion, donc AuthNight
+             (#06101B) de core/ui/theme/Color.kt, et non plus BodyVisionBackground. L'écran de
+             séance n'est pas concerné : il n'est plus le premier à l'écran. -->
+        <item name="android:windowBackground">#FF06101B</item>
     </style>
 </resources>

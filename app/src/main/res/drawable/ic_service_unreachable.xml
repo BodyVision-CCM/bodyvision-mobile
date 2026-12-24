@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les ondes barrées : le service ne répond pas. Distinct du triangle, parce que le cas l'est. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="18"
+    android:viewportHeight="18"
+    android:tint="#FFFFFF">
+    <path
+        android:pathData="M2.5 6.5a9.5 9.5 0 0 1 13 0M5 9.5a6 6 0 0 1 8 0M7.5 12.4a2.4 2.4 0 0 1 3 0"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M3 3l12 12"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
+</vector>
